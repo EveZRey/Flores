@@ -4,21 +4,22 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Lienzo Botánico — Floristería Mágica</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-dark: #08130f;
-      --bg-mid: #0d1e17;
-      --glass: rgba(10, 22, 17, 0.78);
-      --glass-border: rgba(255, 232, 175, 0.22);
+      --bg-forest: #081510;
+      --bg-forest-2: #0f241b;
+      --glass: rgba(10, 24, 18, 0.84);
+      --glass-border: rgba(255, 229, 165, 0.24);
       --pink: #f43f8e;
-      --pink-hover: #e11d74;
-      --gold: #ffd966;
-      --cream: #fff9ee;
+      --pink-dark: #db2777;
+      --gold: #ffe07d;
+      --cream: #fff8eb;
       --text: #f3f7f4;
-      --muted: #a6beb2;
+      --muted: #a4beb1;
       --font-script: 'Dancing Script', cursive;
       --font-ui: 'Quicksand', system-ui, -apple-system, sans-serif;
     }
@@ -34,28 +35,30 @@
     html, body {
       width: 100%;
       height: 100%;
-      background: var(--bg-dark);
+      background: var(--bg-forest);
       color: var(--text);
       font-family: var(--font-ui);
       overflow: hidden;
     }
 
-    /* Contenedor de escenas */
+    /* ============================================================
+       AISLAMIENTO TOTAL DE ESCENAS (CERO CLICS INTERCEPTADOS)
+       ============================================================ */
     .scene {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.55s ease;
-      display: flex;
+      display: none !important;
+      pointer-events: none !important;
       flex-direction: column;
+      z-index: 1;
     }
 
     .scene.active {
-      opacity: 1;
-      pointer-events: auto;
+      display: flex !important;
+      pointer-events: auto !important;
+      z-index: 10;
     }
 
     canvas.full-canvas {
@@ -66,12 +69,12 @@
       display: block;
     }
 
-    /* Botón global de audio */
-    .audio-btn {
+    /* Botón global de sonido */
+    #btn-audio {
       position: fixed;
       top: 14px;
       right: 14px;
-      z-index: 90;
+      z-index: 95;
       width: 42px;
       height: 42px;
       border-radius: 50%;
@@ -85,21 +88,47 @@
       justify-content: center;
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.14s ease, border-color 0.2s ease;
     }
 
-    .audio-btn:hover {
+    #btn-audio:hover {
       transform: scale(1.06);
-      border-color: rgba(255, 217, 102, 0.55);
+      border-color: rgba(255, 224, 125, 0.6);
     }
 
-    .audio-btn.muted {
+    #btn-audio.muted {
       color: var(--muted);
-      opacity: 0.78;
+      opacity: 0.8;
     }
 
-    /* Botones generales */
+    /* Toast discreto */
+    #toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 100;
+      background: rgba(12, 29, 22, 0.95);
+      border: 1px solid rgba(255, 224, 125, 0.5);
+      color: var(--cream);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Botones reutilizables */
     .btn {
       font-family: var(--font-ui);
       font-weight: 700;
@@ -112,7 +141,7 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
-      transition: transform 0.14s ease, box-shadow 0.2s ease, background 0.2s ease;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
     }
 
     .btn:active {
@@ -121,26 +150,26 @@
 
     .btn-pink {
       background: linear-gradient(135deg, #ff4d94, #e11d74);
-      color: #fff;
-      box-shadow: 0 8px 24px rgba(244, 63, 142, 0.42);
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(244, 63, 142, 0.44);
     }
 
     .btn-pink:hover {
       background: linear-gradient(135deg, #ff63a2, #f43f8e);
-      box-shadow: 0 10px 28px rgba(244, 63, 142, 0.58);
+      box-shadow: 0 10px 28px rgba(244, 63, 142, 0.6);
     }
 
-    .btn-glass {
-      background: rgba(14, 30, 23, 0.82);
+    .btn-dark {
+      background: rgba(12, 27, 21, 0.88);
       color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
     }
 
-    .btn-glass:hover {
-      background: rgba(24, 48, 37, 0.92);
-      border-color: rgba(255, 217, 102, 0.4);
+    .btn-dark:hover {
+      background: rgba(20, 44, 34, 0.95);
+      border-color: rgba(255, 224, 125, 0.45);
     }
 
     /* ============================================================
@@ -156,43 +185,44 @@
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
-      padding: 26px 16px 34px;
+      padding: 22px 16px 32px;
     }
 
-    .facade-sign {
+    .facade-title-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .facade-title {
       font-family: var(--font-script);
-      font-size: clamp(40px, 8vw, 68px);
-      color: #ffe27a;
+      font-size: clamp(42px, 8vw, 70px);
+      color: #ffe380;
       text-shadow:
-        0 0 12px rgba(255, 217, 102, 0.85),
-        0 0 32px rgba(255, 180, 50, 0.55),
-        0 4px 10px rgba(0, 0, 0, 0.8);
-      letter-spacing: 0.02em;
+        0 0 14px rgba(255, 217, 102, 0.9),
+        0 0 34px rgba(255, 175, 45, 0.55),
+        0 4px 10px rgba(0, 0, 0, 0.85);
       text-align: center;
-      margin-top: 6px;
     }
 
     .facade-sub {
       font-size: 13px;
-      color: #d9efe4;
-      background: rgba(8, 19, 15, 0.62);
-      border: 1px solid rgba(255, 217, 102, 0.25);
-      padding: 5px 14px;
+      font-weight: 600;
+      color: #e4f3eb;
+      background: rgba(8, 21, 16, 0.68);
+      border: 1px solid rgba(255, 224, 125, 0.28);
+      padding: 5px 15px;
       border-radius: 999px;
-      margin-top: 4px;
       backdrop-filter: blur(6px);
     }
 
     .facade-cta {
       pointer-events: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
     }
 
-    .facade-cta .btn-pink {
-      padding: 13px 38px;
+    #btn-enter {
+      padding: 13px 44px;
       font-size: 16px;
       letter-spacing: 0.03em;
     }
@@ -200,37 +230,37 @@
     /* ============================================================
        ESCENA 2: PASILLO INTERIOR 2.5D/3D
        ============================================================ */
-    .shop-top-bar {
+    .hallway-top {
       position: fixed;
       top: 12px;
       left: 12px;
       right: 66px;
       z-index: 20;
-      pointer-events: none;
       display: flex;
       justify-content: center;
+      pointer-events: none;
     }
 
-    .shop-instructions {
+    .hallway-hint {
       background: var(--glass);
       border: 1px solid var(--glass-border);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
-      color: #e6f2ec;
+      color: #e9f5ef;
       font-size: 12px;
       font-weight: 600;
       padding: 8px 16px;
       border-radius: 999px;
       text-align: center;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-      max-width: 720px;
+      max-width: 760px;
       line-height: 1.35;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
-    .walk-controls {
+    .walk-pad {
       position: fixed;
       right: 14px;
-      bottom: 112px;
+      bottom: 118px;
       z-index: 20;
       display: flex;
       flex-direction: column;
@@ -259,119 +289,115 @@
       transform: scale(0.94);
     }
 
-    .shop-bottom-hud {
+    .hallway-hud {
       position: fixed;
-      bottom: 12px;
+      bottom: 14px;
       left: 0;
       right: 0;
       z-index: 20;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      gap: 12px;
+      gap: 14px;
       padding: 0 12px;
       pointer-events: none;
     }
 
-    .shop-bottom-hud > * {
+    .hallway-hud > button {
       pointer-events: auto;
     }
 
-    .basket-pill {
+    .basket-status {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
-      pointer-events: none;
+      gap: 3px;
+      min-width: 112px;
+      margin-bottom: 4px;
     }
 
-    .basket-count {
-      background: rgba(8, 19, 15, 0.85);
-      border: 1px solid rgba(255, 217, 102, 0.38);
+    #basket-count-label {
+      background: rgba(8, 21, 16, 0.9);
+      border: 1px solid rgba(255, 224, 125, 0.45);
       color: var(--gold);
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 700;
-      padding: 3px 12px;
+      padding: 3px 13px;
       border-radius: 999px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     }
 
-    .blessing-badge {
+    #luma-blessing-pill {
+      display: none;
       font-size: 11px;
-      color: #d8c8ff;
-      background: rgba(74, 45, 138, 0.72);
-      border: 1px solid rgba(205, 180, 255, 0.45);
+      font-weight: 700;
+      color: #e9ddff;
+      background: rgba(78, 46, 148, 0.82);
+      border: 1px solid rgba(205, 180, 255, 0.55);
       padding: 2px 10px;
       border-radius: 999px;
-      display: none;
     }
 
-    .blessing-badge.on {
+    #luma-blessing-pill.on {
       display: inline-block;
     }
 
     /* ============================================================
-       ESCENA 3: MODAL INTERACTIVO DE LUMA LA FOCA MÁGICA
+       ESCENA 3: ENCUENTRO CON LUMA LA FOCA MÁGICA
        ============================================================ */
-    .luma-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      background: rgba(4, 12, 10, 0.72);
-      backdrop-filter: blur(7px);
-      -webkit-backdrop-filter: blur(7px);
-      display: flex;
+    #scene-luma {
+      background: #081510;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s ease;
     }
 
-    .luma-overlay.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .luma-stage {
+    .luma-ui {
       position: relative;
+      z-index: 10;
       width: 100%;
-      max-width: 660px;
+      max-width: 720px;
+      height: 100%;
+      padding: 20px 16px 26px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      justify-content: space-between;
+      pointer-events: none;
     }
 
-    .luma-bubble {
+    .luma-dialog-box {
+      pointer-events: auto;
       position: relative;
-      background: #fffdf7;
+      background: #fffdf8;
       color: #1c2420;
-      border-radius: 20px;
-      padding: 16px 20px;
-      max-width: 460px;
-      width: 100%;
-      text-align: center;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.45;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
       border: 2px solid #ffd966;
+      border-radius: 22px;
+      padding: 16px 22px;
+      width: min(92vw, 500px);
+      text-align: center;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      margin-top: 12px;
     }
 
-    .luma-bubble::after {
+    .luma-dialog-box::after {
       content: "";
       position: absolute;
-      bottom: -10px;
+      bottom: -11px;
       left: 50%;
       transform: translateX(-50%);
-      border-width: 10px 10px 0 10px;
+      border-width: 11px 11px 0 11px;
       border-style: solid;
-      border-color: #fffdf7 transparent transparent transparent;
+      border-color: #fffdf8 transparent transparent transparent;
     }
 
-    .luma-bubble-actions {
+    #luma-dialog-text {
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      min-height: 44px;
+    }
+
+    .luma-dialog-btns {
       display: flex;
       justify-content: center;
       gap: 10px;
@@ -379,65 +405,62 @@
       flex-wrap: wrap;
     }
 
-    .luma-bubble-actions .btn {
+    .luma-dialog-btns .btn {
       padding: 8px 18px;
       font-size: 13.5px;
     }
 
-    .luma-mid {
-      position: relative;
+    .luma-mid-row {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 18px;
+      pointer-events: none;
       flex-wrap: wrap;
     }
 
-    .snack-card {
-      background: linear-gradient(160deg, #1b2448, #2b1d52);
-      border: 2px solid #ffd966;
-      border-radius: 16px;
+    .snack-pack {
+      pointer-events: auto;
+      background: linear-gradient(155deg, #1b2452, #311d5e);
+      border: 2px solid #ffe07d;
+      border-radius: 18px;
       padding: 12px 14px;
-      width: 168px;
+      width: 176px;
       text-align: center;
       cursor: pointer;
-      box-shadow: 0 10px 26px rgba(98, 70, 201, 0.45);
-      display: none;
+      display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      gap: 5px;
+      box-shadow: 0 12px 28px rgba(88, 60, 190, 0.5);
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
     }
 
-    .snack-card.show {
-      display: flex;
-    }
-
-    .snack-card:hover {
+    .snack-pack:hover {
       transform: translateY(-3px) scale(1.03);
-      box-shadow: 0 14px 30px rgba(255, 217, 102, 0.35);
+      box-shadow: 0 16px 32px rgba(255, 224, 125, 0.35);
     }
 
-    .snack-card:active {
-      transform: scale(0.96);
+    .snack-pack:active {
+      transform: scale(0.95);
     }
 
-    .snack-title {
+    .snack-pack-title {
       font-size: 13px;
       font-weight: 700;
       color: #ffe484;
     }
 
-    .snack-sub {
+    .snack-pack-sub {
       font-size: 11px;
-      color: #d8d2f8;
+      color: #dcd4ff;
       line-height: 1.25;
     }
 
-    .snack-count {
-      background: rgba(255, 217, 102, 0.2);
-      border: 1px solid #ffd966;
+    #snack-counter {
+      background: rgba(255, 224, 125, 0.2);
+      border: 1px solid #ffe07d;
       color: #fff;
       font-size: 12px;
       font-weight: 700;
@@ -445,35 +468,39 @@
       border-radius: 999px;
     }
 
-    #lumaCanvas {
-      width: 280px;
-      height: 250px;
+    .luma-spacer {
+      width: 220px;
+      height: 180px;
+      pointer-events: auto;
       cursor: pointer;
-      border-radius: 18px;
+    }
+
+    .luma-bottom {
+      pointer-events: auto;
     }
 
     /* ============================================================
        ESCENA 4: ESTUDIO "ARMAR RAMO"
        ============================================================ */
-    #sceneStudio {
-      background: radial-gradient(circle at 50% 20%, #153126 0%, #08130f 75%);
+    #scene-studio {
+      background: radial-gradient(circle at 38% 22%, #153427 0%, #081510 75%);
       overflow-y: auto;
     }
 
-    .studio-layout {
+    .studio-wrap {
       position: relative;
       z-index: 5;
       width: 100%;
-      max-width: 1040px;
+      max-width: 1080px;
       min-height: 100vh;
       margin: 0 auto;
-      padding: 16px 14px 24px;
+      padding: 14px 16px 20px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
     }
 
-    .studio-header {
+    .studio-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -482,61 +509,61 @@
 
     .studio-title {
       font-family: var(--font-script);
-      font-size: 32px;
+      font-size: 34px;
       color: var(--gold);
-      text-shadow: 0 0 14px rgba(255, 217, 102, 0.45);
+      text-shadow: 0 0 14px rgba(255, 224, 125, 0.45);
     }
 
-    .studio-main {
+    .studio-grid {
       flex: 1;
       display: grid;
-      grid-template-columns: 1fr 340px;
+      grid-template-columns: 1.1fr 370px;
       gap: 16px;
       align-items: center;
     }
 
-    .bouquet-preview-box {
+    .studio-stage {
       position: relative;
       width: 100%;
-      aspect-ratio: 4 / 4.2;
-      max-height: 64vh;
-      background: radial-gradient(circle at 50% 45%, rgba(25, 58, 44, 0.55), rgba(6, 15, 12, 0.85));
-      border: 1px solid rgba(255, 232, 175, 0.16);
-      border-radius: 20px;
+      aspect-ratio: 4 / 4.4;
+      max-height: 67vh;
+      background: radial-gradient(circle at 50% 45%, rgba(25, 62, 46, 0.55), rgba(6, 16, 12, 0.88));
+      border: 1px solid rgba(255, 229, 165, 0.16);
+      border-radius: 22px;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.55);
     }
 
-    #studioCanvas {
+    #studio-canvas {
       width: 100%;
       height: 100%;
       display: block;
     }
 
-    .empty-bouquet-msg {
+    .empty-overlay {
       position: absolute;
       inset: 0;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      background: rgba(8, 19, 15, 0.72);
+      gap: 12px;
+      background: rgba(8, 21, 16, 0.78);
       text-align: center;
       padding: 20px;
     }
 
-    .empty-bouquet-msg.show {
+    .empty-overlay.show {
       display: flex;
     }
 
     .studio-panel {
       background: var(--glass);
       border: 1px solid var(--glass-border);
-      border-radius: 18px;
+      border-radius: 20px;
       padding: 14px;
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -545,7 +572,7 @@
       gap: 12px;
     }
 
-    .tabs-row {
+    .studio-tabs {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 6px;
@@ -561,21 +588,21 @@
       padding: 8px 4px;
       border-radius: 10px;
       cursor: pointer;
-      transition: all 0.16s ease;
+      transition: all 0.15s ease;
     }
 
     .tab-btn.active {
-      background: rgba(244, 63, 142, 0.22);
-      border-color: rgba(244, 63, 142, 0.7);
-      color: #fff;
+      background: rgba(244, 63, 142, 0.24);
+      border-color: rgba(244, 63, 142, 0.75);
+      color: #ffffff;
     }
 
     .tab-pane {
       display: none;
       flex-direction: column;
       gap: 10px;
-      min-height: 220px;
-      max-height: 280px;
+      min-height: 250px;
+      max-height: 310px;
       overflow-y: auto;
       padding-right: 2px;
     }
@@ -584,17 +611,18 @@
       display: flex;
     }
 
-    .swatch-grid {
+    .shelf-grid {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
     }
 
-    .swatch-item {
+    .shelf-item {
       background: rgba(255, 255, 255, 0.05);
       border: 2px solid transparent;
-      border-radius: 12px;
-      padding: 8px 4px;
+      border-bottom: 3px solid #6b4829;
+      border-radius: 12px 12px 6px 6px;
+      padding: 8px 4px 7px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -602,35 +630,62 @@
       cursor: pointer;
       color: var(--text);
       font-family: var(--font-ui);
-      font-size: 11px;
-      font-weight: 600;
-      transition: transform 0.12s ease, border-color 0.16s ease;
+      font-size: 11.5px;
+      font-weight: 700;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
-    .swatch-item:hover {
+    .shelf-item:hover {
       transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.09);
     }
 
-    .swatch-item.active {
+    .shelf-item.active {
       border-color: var(--gold);
-      background: rgba(255, 217, 102, 0.14);
+      background: rgba(255, 224, 125, 0.15);
     }
 
-    .swatch-dot {
-      width: 28px;
-      height: 28px;
+    /* Carrete de hilo / Rollo de papel en estilo cuentas */
+    .spool-icon {
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      border: 2px solid rgba(255, 255, 255, 0.35);
-      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      position: relative;
+      box-shadow: inset 0 0 0 6px rgba(0, 0, 0, 0.15);
     }
 
-    .flower-picker-grid {
+    .spool-icon::after {
+      content: "";
+      position: absolute;
+      inset: 9px;
+      border-radius: 50%;
+      background: #14281f;
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .roll-icon {
+      width: 26px;
+      height: 36px;
+      border-radius: 6px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      position: relative;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.18) 0px,
+        rgba(255, 255, 255, 0.18) 3px,
+        transparent 3px,
+        transparent 6px
+      );
+    }
+
+    .flower-list-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 7px;
     }
 
-    .flower-chip {
+    .flower-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -642,33 +697,46 @@
       font-weight: 600;
     }
 
-    .flower-chip-btns {
+    .flower-row-btns {
       display: flex;
       align-items: center;
       gap: 5px;
     }
 
-    .mini-round {
+    .mini-btn {
       width: 24px;
       height: 24px;
       border-radius: 50%;
       border: none;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.15);
       color: #fff;
       font-weight: 700;
       cursor: pointer;
     }
 
-    .mini-round:hover {
+    .mini-btn:hover {
       background: var(--pink);
     }
 
-    .dedication-input {
-      width: 100%;
-      min-height: 120px;
+    .magic-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(78, 46, 148, 0.35);
+      border: 1px solid rgba(205, 180, 255, 0.35);
       border-radius: 12px;
-      border: 1px solid rgba(255, 232, 175, 0.28);
-      background: rgba(6, 15, 12, 0.72);
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #efe5ff;
+    }
+
+    .note-textarea {
+      width: 100%;
+      min-height: 145px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 229, 165, 0.32);
+      background: rgba(6, 16, 12, 0.78);
       color: var(--cream);
       font-family: var(--font-ui);
       font-size: 14px;
@@ -678,234 +746,208 @@
       user-select: text;
     }
 
-    .dedication-input:focus {
+    .note-textarea:focus {
       border-color: var(--gold);
     }
 
-    .studio-footer {
+    .studio-bottom {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
+      padding-top: 4px;
     }
 
-    .studio-footer-right {
+    .studio-hint {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .studio-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
 
-    /* ============================================================
-       ESCENA 5: REGALO ESTRELLADO ("Toca para abrir tu ramo")
-       ============================================================ */
-    #sceneGift {
-      background: #03050a;
-    }
-
-    .gift-ui {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 26px 16px 26px;
-    }
-
-    .gift-open-prompt {
+    /* Modal de compartir enlace */
+    .modal-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 15;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: opacity 0.6s ease;
-    }
-
-    .gift-open-prompt.hidden {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .gift-prompt-text {
-      font-family: var(--font-script);
-      font-size: clamp(34px, 7.5vw, 58px);
-      color: #ffe484;
-      text-shadow: 0 0 18px rgba(255, 217, 102, 0.85), 0 0 40px rgba(255, 190, 70, 0.45);
-      text-align: center;
-      padding: 0 20px;
-      animation: pulseGlow 2.4s ease-in-out infinite;
-    }
-
-    @keyframes pulseGlow {
-      0%, 100% { transform: scale(1); opacity: 0.92; }
-      50% { transform: scale(1.04); opacity: 1; }
-    }
-
-    /* Tarjeta de dedicatoria desplegable */
-    .note-card-overlay {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%) scale(0.85);
-      z-index: 25;
-      width: min(92vw, 390px);
-      background: #fbf4e4;
-      color: #2f2822;
-      padding: 22px 24px 20px;
-      border-radius: 6px 14px 8px 16px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7), inset 0 0 24px rgba(190, 160, 110, 0.25);
-      border: 1px solid #e2d2b5;
-      opacity: 0;
-      pointer-events: none;
-      cursor: pointer;
-      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .note-card-overlay.open {
-      opacity: 1;
-      pointer-events: auto;
-      transform: translateX(-50%) scale(1);
-    }
-
-    .note-card-text {
-      font-family: var(--font-script);
-      font-size: 26px;
-      line-height: 1.35;
-      color: #3a2e25;
-      text-align: center;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    .note-card-hint {
-      text-align: center;
-      font-size: 11px;
-      color: #8c7a64;
-      margin-top: 10px;
-      font-weight: 600;
-    }
-
-    .gift-bottom-bar {
-      pointer-events: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      opacity: 0;
-      transform: translateY(14px);
-      transition: opacity 0.6s ease 0.35s, transform 0.6s ease 0.35s;
-    }
-
-    .gift-bottom-bar.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .gift-link-back {
-      background: none;
-      border: none;
-      color: #b7c8be;
-      font-family: var(--font-ui);
-      font-size: 13px;
-      font-weight: 600;
-      text-decoration: underline;
-      cursor: pointer;
-      padding: 4px 8px;
-    }
-
-    .gift-link-back:hover {
-      color: var(--gold);
-    }
-
-    /* Modal de enlace compartido */
-    .share-modal {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: rgba(4, 10, 8, 0.78);
-      backdrop-filter: blur(6px);
+      z-index: 90;
+      background: rgba(4, 10, 8, 0.8);
+      backdrop-filter: blur(7px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
     }
 
-    .share-modal.open {
+    .modal-backdrop.open {
       display: flex;
     }
 
-    .share-box {
-      background: #0f221a;
-      border: 1px solid rgba(255, 217, 102, 0.4);
-      border-radius: 18px;
-      padding: 20px;
-      width: min(92vw, 440px);
+    .share-card {
+      background: #0e231a;
+      border: 1px solid rgba(255, 224, 125, 0.45);
+      border-radius: 20px;
+      padding: 22px;
+      width: min(92vw, 460px);
       display: flex;
       flex-direction: column;
       gap: 12px;
       text-align: center;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
     }
 
-    .share-url-input {
+    .share-input {
       width: 100%;
       padding: 10px 12px;
       border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      background: #07120d;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #06110c;
       color: #ffe484;
       font-family: monospace;
       font-size: 12px;
       user-select: all;
     }
 
-    /* Toast flotante */
-    .toast {
+    /* ============================================================
+       ESCENA 5: EXPERIENCIA DE REGALO ESTRELLADO
+       ============================================================ */
+    #scene-gift {
+      background: #03050a;
+    }
+
+    #btn-gift-shop {
       position: fixed;
-      top: 66px;
+      top: 14px;
+      left: 14px;
+      z-index: 30;
+      padding: 8px 14px;
+      font-size: 12.5px;
+    }
+
+    #gift-prompt {
+      position: fixed;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 0.55s ease;
+    }
+
+    #gift-prompt.hidden {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    .gift-prompt-text {
+      font-family: var(--font-script);
+      font-size: clamp(36px, 7.5vw, 60px);
+      color: #ffe380;
+      text-shadow: 0 0 18px rgba(255, 217, 102, 0.9), 0 0 42px rgba(255, 185, 60, 0.45);
+      text-align: center;
+      padding: 0 20px;
+      animation: pulseTitle 2.3s ease-in-out infinite;
+    }
+
+    @keyframes pulseTitle {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+
+    /* Tarjeta de dedicatoria crema con bordes rasgados */
+    #gift-note-card {
+      position: fixed;
+      top: 58px;
       left: 50%;
-      transform: translateX(-50%) translateY(-10px);
-      z-index: 95;
-      background: rgba(15, 34, 26, 0.94);
-      border: 1px solid rgba(255, 217, 102, 0.5);
-      color: var(--cream);
-      font-size: 13px;
-      font-weight: 700;
-      padding: 8px 18px;
-      border-radius: 999px;
-      opacity: 0;
+      transform: translateX(-50%) scale(0.86);
+      z-index: 28;
+      width: min(90vw, 390px);
+      background: #fbf3e2;
+      color: #31271f;
+      padding: 22px 24px 24px;
+      border-radius: 4px 12px 6px 14px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.72), inset 0 0 24px rgba(186, 152, 102, 0.28);
+      border: 1px dashed #d5c1a0;
+      display: none;
+      cursor: pointer;
+    }
+
+    #gift-note-card.open {
+      display: block;
+      animation: unrollNote 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes unrollNote {
+      from { opacity: 0; transform: translateX(-50%) scaleY(0.25); }
+      to { opacity: 1; transform: translateX(-50%) scaleY(1); }
+    }
+
+    #gift-note-text {
+      font-family: var(--font-script);
+      font-size: 27px;
+      line-height: 1.32;
+      color: #382c23;
+      text-align: center;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .gift-note-corner {
+      position: absolute;
+      right: 12px;
+      bottom: 8px;
+      font-size: 16px;
+      opacity: 0.85;
+    }
+
+    .gift-note-hint {
+      text-align: center;
+      font-size: 11px;
+      color: #8b7760;
+      margin-top: 10px;
+      font-weight: 600;
+    }
+
+    .gift-bottom-wrap {
+      position: fixed;
+      bottom: 24px;
+      left: 0;
+      right: 0;
+      z-index: 25;
+      display: none;
+      justify-content: center;
       pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s ease;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
+    .gift-bottom-wrap.show {
+      display: flex;
     }
 
-    @media (max-width: 820px) {
-      .studio-main {
+    .gift-bottom-wrap > button {
+      pointer-events: auto;
+    }
+
+    @media (max-width: 860px) {
+      .studio-grid {
         grid-template-columns: 1fr;
       }
-      .bouquet-preview-box {
-        max-height: 46vh;
+      .studio-stage {
+        max-height: 48vh;
       }
-      .shop-instructions {
+      .hallway-hint {
         font-size: 11px;
         padding: 6px 12px;
       }
-      .shop-bottom-hud {
+      .hallway-hud {
         gap: 8px;
       }
-      .shop-bottom-hud .btn {
+      .hallway-hud .btn {
         padding: 9px 14px;
         font-size: 12.5px;
       }
@@ -913,621 +955,362 @@
   </style>
 </head>
 <body>
-  <!-- Botón global de audio -->
-  <button type="button" class="audio-btn muted" id="btnAudio" title="Activar / silenciar sonido">🔇</button>
-  <div class="toast" id="toast"></div>
+  <button type="button" id="btn-audio" class="muted" title="Activar / silenciar música">🔇</button>
+  <div id="toast"></div>
 
   <!-- ============================================================
        ESCENA 1: FACHADA EXTERIOR
        ============================================================ -->
-  <section class="scene active" id="sceneFacade">
-    <canvas class="full-canvas" id="facadeCanvas"></canvas>
+  <section class="scene active" id="scene-facade">
+    <canvas class="full-canvas" id="facade-canvas"></canvas>
     <div class="facade-ui">
-      <div>
-        <h1 class="facade-sign">Lienzo Botánico</h1>
-        <div class="facade-sub">Floristería Mágica · Con Luma, la foca encantadora 🦭✨</div>
+      <div class="facade-title-wrap">
+        <h1 class="facade-title">Lienzo Botánico</h1>
+        <div class="facade-sub">Floristería Mágica · Con Luma, la Foca Mágica 🦭✨</div>
       </div>
       <div class="facade-cta">
-        <button type="button" class="btn btn-pink" id="btnEnterShop">Entrar</button>
+        <button type="button" class="btn btn-pink" id="btn-enter">Entrar</button>
       </div>
     </div>
   </section>
 
   <!-- ============================================================
-       ESCENA 2: INTERIOR CAMINABLE 2.5D/3D
+       ESCENA 2: PASILLO INTERIOR 2.5D/3D CAMINABLE
        ============================================================ -->
-  <section class="scene" id="sceneShop">
-    <canvas class="full-canvas" id="shopCanvas"></canvas>
+  <section class="scene" id="scene-hallway">
+    <canvas class="full-canvas" id="hallway-canvas"></canvas>
 
-    <div class="shop-top-bar">
-      <div class="shop-instructions">
-        Arrastra para mirar, usa la rueda o flechas para caminar, toca las flores para recogerlas y saluda a Luma, la foca mágica
+    <div class="hallway-top">
+      <div class="hallway-hint">
+        Arrastra para mirar, usa la rueda o las flechas para caminar, toca una canasta o un ramo para llevarlo y acaricia a Luma
       </div>
     </div>
 
-    <div class="walk-controls">
-      <button type="button" class="walk-btn" id="btnWalkFwd" aria-label="Caminar adelante">▲</button>
-      <button type="button" class="walk-btn" id="btnWalkBack" aria-label="Caminar atrás">▼</button>
+    <div class="walk-pad">
+      <button type="button" class="walk-btn" id="btn-walk-fwd" aria-label="Caminar adelante">▲</button>
+      <button type="button" class="walk-btn" id="btn-walk-back" aria-label="Caminar atrás">▼</button>
     </div>
 
-    <div class="shop-bottom-hud">
-      <button type="button" class="btn btn-glass" id="btnClearBasket">Vaciar canasta</button>
-      <div class="basket-pill">
-        <span class="blessing-badge" id="blessingBadge">✨ Bendición de Luma</span>
-        <span class="basket-count" id="basketCount">0 flores</span>
+    <div class="hallway-hud">
+      <button type="button" class="btn btn-dark" id="btn-empty-basket">Vaciar canasta</button>
+      <div class="basket-status">
+        <span id="luma-blessing-pill">✨ Polvo estelar</span>
+        <span id="basket-count-label">0 flores</span>
       </div>
-      <button type="button" class="btn btn-pink" id="btnGoStudio">Armar ramo</button>
+      <button type="button" class="btn btn-pink" id="btn-go-studio">Armar ramo</button>
     </div>
   </section>
 
   <!-- ============================================================
-       ESCENA 3: MODAL DE LUMA LA FOCA MÁGICA
+       ESCENA 3: ENCUENTRO INTERACTIVO CON LUMA LA FOCA MÁGICA
        ============================================================ -->
-  <div class="luma-overlay" id="lumaOverlay">
-    <div class="luma-stage">
-      <div class="luma-bubble">
-        <div id="lumaText">Si no me das pescaditos estelares, ¡encantaré todas las flores para que floten al techo! ¿Trato?</div>
-        <div class="luma-bubble-actions" id="lumaActions">
-          <button type="button" class="btn btn-pink" id="btnLumaAccept">🐟 Acepto</button>
-          <button type="button" class="btn btn-glass" id="btnLumaThink" style="color:#222;border-color:#ccc;background:#f2ece1;">Lo pienso</button>
+  <section class="scene" id="scene-luma">
+    <canvas class="full-canvas" id="luma-scene-canvas"></canvas>
+    <div class="luma-ui">
+      <div class="luma-dialog-box">
+        <div id="luma-dialog-text"></div>
+        <div class="luma-dialog-btns" id="luma-dialog-btns">
+          <button type="button" class="btn btn-pink" id="btn-luma-accept">🐟 Acepto</button>
+          <button type="button" class="btn btn-dark" id="btn-luma-think" style="background:#eee5d8;color:#222;border-color:#d4c7b4;">Lo pienso</button>
         </div>
       </div>
 
-      <div class="luma-mid">
-        <div class="snack-card" id="snackCard" title="Toca para darle un Pescadito Estelar a Luma">
-          <canvas id="snackIconCanvas" width="76" height="52"></canvas>
-          <div class="snack-title">Pescadito Estelar</div>
-          <div class="snack-sub">snack mágico para focas</div>
-          <div class="snack-count" id="snackCount">×4</div>
+      <div class="luma-mid-row">
+        <div class="snack-pack" id="btn-feed-pack" title="Toca para darle un Pescadito Estelar a Luma">
+          <canvas id="snack-pack-canvas" width="84" height="54"></canvas>
+          <div class="snack-pack-title">Pescaditos Estelares</div>
+          <div class="snack-pack-sub">Crema mágica para focas</div>
+          <div id="snack-counter">×4</div>
         </div>
-        <canvas id="lumaCanvas" width="280" height="250"></canvas>
+        <div class="luma-spacer" id="luma-tap-area" title="Acariciar o alimentar a Luma"></div>
       </div>
 
-      <button type="button" class="btn btn-glass" id="btnCloseLuma">Seguir recorriendo</button>
+      <div class="luma-bottom">
+        <button type="button" class="btn btn-dark" id="btn-luma-back">← Volver al pasillo</button>
+      </div>
     </div>
-  </div>
+  </section>
 
   <!-- ============================================================
        ESCENA 4: ESTUDIO "ARMAR RAMO"
        ============================================================ -->
-  <section class="scene" id="sceneStudio">
-    <div class="studio-layout">
-      <div class="studio-header">
+  <section class="scene" id="scene-studio">
+    <div class="studio-wrap">
+      <div class="studio-top">
         <h2 class="studio-title">Armar tu ramo</h2>
       </div>
 
-      <div class="studio-main">
-        <div class="bouquet-preview-box">
-          <canvas id="studioCanvas"></canvas>
-          <div class="empty-bouquet-msg" id="emptyBouquetMsg">
-            <p style="font-size:15px;font-weight:600;color:#e5f2eb;">Tu canasta aún no tiene flores 🌸</p>
-            <button type="button" class="btn btn-pink" id="btnQuickMix">Añadir surtido mágico</button>
+      <div class="studio-grid">
+        <div class="studio-stage">
+          <canvas id="studio-canvas"></canvas>
+          <div class="empty-overlay" id="studio-empty">
+            <p style="font-size:15px;font-weight:700;">Tu canasta está vacía 🌸</p>
+            <button type="button" class="btn btn-pink" id="btn-studio-suggest">Armar ramo sugerido</button>
           </div>
         </div>
 
         <div class="studio-panel">
-          <div class="tabs-row">
-            <button type="button" class="tab-btn active" data-tab="papeles">Papeles</button>
-            <button type="button" class="tab-btn" data-tab="cintas">Cintas</button>
+          <div class="studio-tabs">
+            <button type="button" class="tab-btn active" data-tab="cintas">Cintas</button>
+            <button type="button" class="tab-btn" data-tab="papeles">Papeles</button>
             <button type="button" class="tab-btn" data-tab="flores">Flores</button>
-            <button type="button" class="tab-btn" data-tab="nota">Dedicatoria</button>
+            <button type="button" class="tab-btn" data-tab="nota">Nota</button>
           </div>
 
-          <div class="tab-pane active" id="tab-papeles">
-            <div class="swatch-grid" id="paperGrid"></div>
+          <div class="tab-pane active" id="pane-cintas">
+            <div class="shelf-grid" id="ribbon-shelf"></div>
           </div>
 
-          <div class="tab-pane" id="tab-cintas">
-            <div class="swatch-grid" id="ribbonGrid"></div>
+          <div class="tab-pane" id="pane-papeles">
+            <div class="shelf-grid" id="paper-shelf"></div>
           </div>
 
-          <div class="tab-pane" id="tab-flores">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:12px;color:var(--muted);" id="studioFlowerTotal">0 flores en el ramo</span>
-              <button type="button" class="btn btn-glass" id="btnShuffleBouquet" style="padding:5px 12px;font-size:12px;">🔀 Reordenar</button>
+          <div class="tab-pane" id="pane-flores">
+            <div class="magic-toggle-row">
+              <span>✨ Polvo estelar de Luma</span>
+              <button type="button" class="btn btn-dark" id="btn-toggle-stardust" style="padding:4px 12px;font-size:12px;">Inactivo</button>
             </div>
-            <div class="flower-picker-grid" id="flowerPickerGrid"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;color:var(--muted);" id="studio-flower-count">0 flores</span>
+              <button type="button" class="btn btn-dark" id="btn-studio-shuffle" style="padding:4px 12px;font-size:12px;">🔀 Reordenar</button>
+            </div>
+            <div class="flower-list-grid" id="studio-flower-list"></div>
           </div>
 
-          <div class="tab-pane" id="tab-nota">
-            <label for="dedicationInput" style="font-size:12px;color:var(--muted);font-weight:600;">Mensaje de la tarjetita:</label>
-            <textarea id="dedicationInput" class="dedication-input" maxlength="220" placeholder="Para ti, que te mereces todas las flores del mundo..."></textarea>
+          <div class="tab-pane" id="pane-nota">
+            <label for="studio-note-input" style="font-size:12.5px;color:var(--muted);font-weight:700;">Dedicatoria para la tarjetita:</label>
+            <textarea id="studio-note-input" class="note-textarea" maxlength="220" placeholder="Para ti, que te mereces todos los formatos de flores en el mundo..."></textarea>
           </div>
         </div>
       </div>
 
-      <div class="studio-footer">
-        <button type="button" class="btn btn-glass" id="btnBackToShop">← Volver a la tienda</button>
-        <div class="studio-footer-right">
-          <button type="button" class="btn btn-glass" id="btnPreviewGift">✨ Vista previa del regalo</button>
-          <button type="button" class="btn btn-pink" id="btnShareLink">🔗 Compartir link del ramo</button>
+      <div class="studio-bottom">
+        <span class="studio-hint">Toca un papel y una cinta para tu ramo</span>
+        <div class="studio-actions">
+          <button type="button" class="btn btn-dark" id="btn-studio-back">← Volver a la tienda</button>
+          <button type="button" class="btn btn-dark" id="btn-studio-download">⬇ Descargar PNG</button>
+          <button type="button" class="btn btn-pink" id="btn-studio-share">🔗 Compartir ramo</button>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================
-       ESCENA 5: RECIBIR Y ABRIR EL RAMO
-       ============================================================ -->
-  <section class="scene" id="sceneGift">
-    <canvas class="full-canvas" id="giftCanvas"></canvas>
-
-    <div class="gift-open-prompt" id="giftPrompt">
-      <div class="gift-prompt-text">Toca para abrir tu ramo</div>
-    </div>
-
-    <div class="note-card-overlay" id="noteCardOverlay" title="Toca para enrollar la nota">
-      <div class="note-card-text" id="noteCardText"></div>
-      <div class="note-card-hint">Toca la tarjeta para cerrarla ✨</div>
-    </div>
-
-    <div class="gift-ui">
-      <div></div>
-      <div class="gift-bottom-bar" id="giftBottomBar">
-        <button type="button" class="btn btn-pink" id="btnDownloadPng">⬇ Descargar</button>
-        <button type="button" class="gift-link-back" id="btnGiftBack">Volver al editor</button>
       </div>
     </div>
   </section>
 
   <!-- Modal de enlace compartido -->
-  <div class="share-modal" id="shareModal">
-    <div class="share-box">
-      <h3 style="font-family:var(--font-script);font-size:30px;color:var(--gold);">¡Tu ramo está listo!</h3>
-      <p style="font-size:13px;color:var(--muted);">Envía este enlace para que puedan abrir su ramo mágico desde cualquier lugar:</p>
-      <input type="text" class="share-url-input" id="shareUrlInput" readonly />
-      <div style="display:flex;gap:8px;justify-content:center;">
-        <button type="button" class="btn btn-pink" id="btnCopyShareUrl">Copiar enlace</button>
-        <button type="button" class="btn btn-glass" id="btnCloseShare">Cerrar</button>
+  <div class="modal-backdrop" id="share-modal">
+    <div class="share-card">
+      <h3 style="font-family:var(--font-script);font-size:32px;color:var(--gold);">¡Tu ramo está listo!</h3>
+      <p style="font-size:13px;color:var(--muted);">Comparte este enlace para que abran tu ramo mágico:</p>
+      <input type="text" class="share-input" id="share-url-input" readonly />
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-pink" id="btn-copy-link">Copiar enlace</button>
+        <button type="button" class="btn btn-dark" id="btn-open-as-gift">✨ Ver como regalo</button>
+        <button type="button" class="btn btn-dark" id="btn-close-share">Cerrar</button>
       </div>
     </div>
   </div>
+
+  <!-- ============================================================
+       ESCENA 5: EXPERIENCIA DE REGALO ESTRELLADO
+       ============================================================ -->
+  <section class="scene" id="scene-gift">
+    <canvas class="full-canvas" id="gift-canvas"></canvas>
+
+    <button type="button" class="btn btn-dark" id="btn-gift-shop">← Ir a la floristería</button>
+
+    <div id="gift-prompt">
+      <div class="gift-prompt-text">Toca para abrir tu ramo</div>
+    </div>
+
+    <div id="gift-note-card" title="Toca para cerrar la tarjeta">
+      <div id="gift-note-text"></div>
+      <div class="gift-note-corner">🌸✨</div>
+      <div class="gift-note-hint">Toca la tarjeta para recogerla</div>
+    </div>
+
+    <div class="gift-bottom-wrap" id="gift-bottom-wrap">
+      <button type="button" class="btn btn-pink" id="btn-gift-download">⬇ Descargar</button>
+    </div>
+  </section>
 
   <script>
     (() => {
       "use strict";
 
       /* =========================================================================
-       * 1. CATÁLOGO BOTÁNICO, PAPELES, CINTAS Y RAMOS PREARMADOS
+       * 1. CATÁLOGO BOTÁNICO (12 VARIEDADES), PAPELES, CINTAS Y RAMOS PREARMADOS
        * ========================================================================= */
-      const FLOWERS = [
-        { id: "girasol",    name: "Girasoles",         side: -1, slot: 0, main: "#ffcc1a", mid: "#f59e0b", center: "#4a2511", petalType: "sun" },
-        { id: "hortensia",  name: "Hortensias",        side: -1, slot: 1, main: "#60a5fa", mid: "#818cf8", center: "#dbeafe", petalType: "cluster" },
-        { id: "margarita",  name: "Margaritas",        side: -1, slot: 2, main: "#ffffff", mid: "#e2e8f0", center: "#facc15", petalType: "daisy" },
-        { id: "crisantemo", name: "Crisantemos",       side: -1, slot: 3, main: "#ea580c", mid: "#c2410c", center: "#fde047", petalType: "pom" },
-        { id: "orquidea",   name: "Orquídeas",         side: -1, slot: 4, main: "#f472b6", mid: "#ffffff", center: "#db2777", petalType: "orchid" },
-        { id: "rosa",       name: "Rosas",             side:  1, slot: 0, main: "#e11d48", mid: "#fb7185", center: "#881337", petalType: "rose" },
-        { id: "gerbera",    name: "Gerberas",          side:  1, slot: 1, main: "#fb7185", mid: "#f97316", center: "#451a03", petalType: "sun" },
-        { id: "peonia",     name: "Peonías",           side:  1, slot: 2, main: "#f9a8d4", mid: "#f472b6", center: "#fef08a", petalType: "rose" },
-        { id: "lavanda",    name: "Lavanda",           side:  1, slot: 3, main: "#a78bfa", mid: "#7c3aed", center: "#ede9fe", petalType: "spike" },
-        { id: "tulipan",    name: "Tulipanes blancos", side:  1, slot: 4, main: "#f8fafc", mid: "#cbd5e1", center: "#fef9c3", petalType: "tulip" }
+      const CATALOG = [
+        { id: "rosas",       name: "Rosas",       side:  1, slot: 0, kind: "flower", color: "#e11d48" },
+        { id: "hortensias",  name: "Hortensias",  side: -1, slot: 0, kind: "flower", color: "#60a5fa" },
+        { id: "gerberas",    name: "Gerberas",    side:  1, slot: 1, kind: "flower", color: "#fb7185" },
+        { id: "peonias",     name: "Peonías",     side: -1, slot: 1, kind: "flower", color: "#f472b6" },
+        { id: "lavanda",     name: "Lavanda",     side:  1, slot: 2, kind: "flower", color: "#a78bfa" },
+        { id: "girasoles",   name: "Girasoles",   side: -1, slot: 2, kind: "flower", color: "#facc15" },
+        { id: "orquideas",   name: "Orquídeas",   side:  1, slot: 3, kind: "flower", color: "#e879f9" },
+        { id: "calas",       name: "Calas",       side: -1, slot: 3, kind: "flower", color: "#f8fafc" },
+        { id: "margaritas",  name: "Margaritas",  side:  1, slot: 4, kind: "flower", color: "#ffffff" },
+        { id: "crisantemos", name: "Crisantemos", side: -1, slot: 4, kind: "flower", color: "#ea580c" },
+        { id: "eucalipto",   name: "Eucalipto",   side:  1, slot: 5, kind: "foliage", color: "#4ade80" },
+        { id: "helechos",    name: "Helechos",    side: -1, slot: 5, kind: "foliage", color: "#22c55e" }
       ];
 
-      const FLOWER_MAP = Object.fromEntries(FLOWERS.map((f) => [f.id, f]));
+      const CATALOG_MAP = Object.fromEntries(CATALOG.map((c) => [c.id, c]));
 
       const PRESET_BOUQUETS = [
-        { name: "Dalia de otoño",    flowers: ["crisantemo", "crisantemo", "girasol", "rosa", "peonia", "gerbera"] },
-        { name: "Amanecer",          flowers: ["girasol", "girasol", "margarita", "margarita", "gerbera", "lavanda"] },
-        { name: "Gerberas y peonías",flowers: ["peonia", "peonia", "gerbera", "gerbera", "rosa", "margarita"] },
-        { name: "Tulipanes blancos", flowers: ["tulipan", "tulipan", "tulipan", "hortensia", "lavanda", "margarita"] }
+        { name: "Sol de otoño",       items: ["girasoles", "girasoles", "crisantemos", "crisantemos", "rosas", "gerberas", "eucalipto"] },
+        { name: "Amanecer",           items: ["girasoles", "girasoles", "margaritas", "margaritas", "lavanda", "calas", "helechos"] },
+        { name: "Gerberas y peonías", items: ["peonias", "peonias", "gerberas", "gerberas", "rosas", "margaritas", "eucalipto"] },
+        { name: "Tulipanes blancos",  items: ["calas", "calas", "calas", "hortensias", "lavanda", "orquideas", "eucalipto"] }
       ];
 
       const PAPERS = [
-        { id: "none",   name: "Sin papel", color: "transparent", dark: "transparent", swatch: "#1a2f26" },
-        { id: "kraft",  name: "Kraft",     color: "#c69c6d",     dark: "#8c6239",     swatch: "#c69c6d" },
-        { id: "perla",  name: "Perla",     color: "#e2e8f0",     dark: "#94a3b8",     swatch: "#e2e8f0" },
-        { id: "crema",  name: "Crema",     color: "#fef3c7",     dark: "#d9c289",     swatch: "#fef3c7" },
-        { id: "salvia", name: "Salvia",    color: "#86b89c",     dark: "#527d65",     swatch: "#86b89c" },
-        { id: "lila",   name: "Lila",      color: "#c4b5fd",     dark: "#8b5cf6",     swatch: "#c4b5fd" },
-        { id: "negro",  name: "Negro",     color: "#27272a",     dark: "#09090b",     swatch: "#27272a" },
-        { id: "rosa",   name: "Rosa",      color: "#fbcfe8",     dark: "#ec4899",     swatch: "#fbcfe8" }
+        { id: "none",   name: "Sin papel", main: null,      light: null,      dark: null,      swatch: "#172d24" },
+        { id: "perla",  name: "Perla",     main: "#e5e9f0", light: "#ffffff", dark: "#b6c0cf", swatch: "#e5e9f0" },
+        { id: "kraft",  name: "Kraft",     main: "#c59867", light: "#ddb588", dark: "#966b3f", swatch: "#c59867" },
+        { id: "rosa",   name: "Rosa",      main: "#f7b5d0", light: "#ffd4e5", dark: "#d97ca3", swatch: "#f7b5d0" },
+        { id: "crema",  name: "Crema",     main: "#f9edc8", light: "#fff9e6", dark: "#d6c38d", swatch: "#f9edc8" },
+        { id: "salvia", name: "Salvia",    main: "#8eb89e", light: "#b2d6c0", dark: "#5f8a70", swatch: "#8eb89e" },
+        { id: "azul",   name: "Azul",      main: "#93c5fd", light: "#bfdbfe", dark: "#5b93d6", swatch: "#93c5fd" },
+        { id: "lila",   name: "Lila",      main: "#c4b5fd", light: "#ddd6fe", dark: "#8e7ad6", swatch: "#c4b5fd" },
+        { id: "negro",  name: "Negro",     main: "#27272e", light: "#3f3f4a", dark: "#111116", swatch: "#27272e" }
       ];
 
       const RIBBONS = [
-        { id: "beige",   name: "Beige",   color: "#e7d5b8", dark: "#b89f78" },
-        { id: "dorada",  name: "Dorada",  color: "#facc15", dark: "#ca8a04" },
-        { id: "rosa",    name: "Rosa",    color: "#f9a8d4", dark: "#db2777" },
-        { id: "fucsia",  name: "Fucsia",  color: "#ec4899", dark: "#9d174d" },
-        { id: "blanca",  name: "Blanca",  color: "#f8fafc", dark: "#cbd5e1" },
-        { id: "lila",    name: "Lila",    color: "#a78bfa", dark: "#6d28d9" },
-        { id: "verde",   name: "Verde",   color: "#4ade80", dark: "#15803d" },
-        { id: "celeste", name: "Celeste", color: "#7dd3fc", dark: "#0284c7" }
+        { id: "beige",  name: "Beige",  main: "#e4d2b4", light: "#f7ebd6", dark: "#b39d7b" },
+        { id: "dorado", name: "Dorado", main: "#facc15", light: "#fef08a", dark: "#ca8a04" },
+        { id: "rojo",   name: "Rojo",   main: "#e11d48", light: "#fb7185", dark: "#9f1239" },
+        { id: "rosa",   name: "Rosa",   main: "#f472b6", light: "#fbcfe8", dark: "#be185d" },
+        { id: "blanco", name: "Blanco", main: "#f8fafc", light: "#ffffff", dark: "#cbd5e1" },
+        { id: "lila",   name: "Lila",   main: "#a78bfa", light: "#ddd6fe", dark: "#6d28d9" },
+        { id: "verde",  name: "Verde",  main: "#4ade80", light: "#bbf7d0", dark: "#15803d" }
       ];
 
       /* =========================================================================
-       * 2. ESTADO GLOBAL DE LA APLICACIÓN
+       * 2. ESTADO GLOBAL
        * ========================================================================= */
       const state = {
-        scene: "facade", // 'facade' | 'shop' | 'studio' | 'gift'
-        basket: ["girasol", "rosa", "lavanda", "margarita", "hortensia"],
-        paper: "kraft",
-        ribbon: "dorada",
-        dedication: "",
-        blessing: false,
-        shuffleSeed: 42,
-        fromSharedLink: false,
-        // Navegación del pasillo
-        camZ: 10,
-        targetCamZ: 10,
+        scene: "facade", // 'facade' | 'hallway' | 'luma' | 'studio' | 'gift'
+        basket: ["girasoles", "rosas", "lavanda", "margaritas", "hortensias", "crisantemos", "eucalipto"],
+        paper: "none",
+        ribbon: "beige",
+        note: "",
+        stardust: false,
+        stardustUnlocked: false,
+        seed: 73,
+        // Pasillo
+        camZ: 8,
+        targetCamZ: 8,
         camYaw: 0,
         targetCamYaw: 0,
         // Luma
-        lumaState: "ask", // 'ask' | 'pout' | 'deal' | 'happy'
+        lumaStage: 0, // 0: inicial, 1: "lo pienso", 2: trato aceptado, 3: completado
         snacksLeft: 4,
-        lumaHappyTimer: 0,
-        flyingFish: null,
+        lumaTypeText: "",
+        lumaTypeShown: 0,
+        lumaTypeTimer: 0,
+        lumaBounce: 0,
         lumaParticles: [],
         // Regalo
         giftOpened: false,
-        giftOpenAnim: 0,
+        giftAnim: 0,
+        giftNoteOpen: false,
         giftTiltX: 0,
         giftTiltY: 0,
-        noteOpen: false,
         giftSparkles: []
       };
 
-      const flyingFlowers = [];
-      let shopHitTargets = [];
-      let giftNoteHitBox = null;
+      const flyingToBasket = [];
+      let hallwayHits = [];
+      let giftNoteHit = null;
 
       /* =========================================================================
-       * 3. MOTOR DE AUDIO PROCEDURAL (WEB AUDIO API)
+       * 3. AUDIO PROCEDURAL (WEB AUDIO API EN TRY/CATCH, CERO ERRORES)
        * ========================================================================= */
       let audioCtx = null;
-      let audioOn = false;
-      let ambientNextTime = 0;
-      let ambientStep = 0;
-      const AMBIENT_NOTES = [261.63, 329.63, 392.0, 493.88, 523.25, 493.88, 392.0, 329.63, 293.66, 349.23, 440.0, 523.25];
+      let audioEnabled = false;
+      let musicNextT = 0;
+      let musicIdx = 0;
+      const MUSIC_NOTES = [261.63, 329.63, 392.0, 493.88, 523.25, 392.0, 329.63, 293.66, 349.23, 440.0, 523.25, 440.0];
 
-      function ensureAudio() {
-        if (!audioCtx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) audioCtx = new AC();
-        }
-        if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {});
-        }
-      }
-
-      function playTone(freq, dur = 0.25, type = "sine", vol = 0.05, delay = 0) {
-        if (!audioOn || !audioCtx) return;
-        const t = audioCtx.currentTime + delay;
-        const osc = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, t);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(vol, t + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        osc.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(t);
-        osc.stop(t + dur + 0.03);
-      }
-
-      function sfxPop() {
-        playTone(520, 0.09, "sine", 0.06, 0);
-        playTone(780, 0.14, "triangle", 0.045, 0.04);
-      }
-
-      function sfxMagicFeed() {
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
-          playTone(f, 0.32, "triangle", 0.055, i * 0.06);
-        });
-      }
-
-      function sfxOpenGift() {
-        [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66].forEach((f, i) => {
-          playTone(f, 0.55, "sine", 0.055, i * 0.07);
-        });
-      }
-
-      function tickAmbientAudio() {
-        if (!audioOn || !audioCtx) return;
-        const now = audioCtx.currentTime;
-        if (ambientNextTime < now) ambientNextTime = now + 0.1;
-        while (ambientNextTime < now + 0.2) {
-          const f = AMBIENT_NOTES[ambientStep % AMBIENT_NOTES.length];
-          playTone(f, 0.9, "sine", 0.018, ambientNextTime - now);
-          ambientNextTime += 0.65;
-          ambientStep++;
+      function initAudioSafe() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (e) {
+          audioCtx = null;
         }
       }
 
-      const btnAudio = document.getElementById("btnAudio");
+      function playChime(freq, dur = 0.25, type = "sine", vol = 0.05, delay = 0) {
+        if (!audioEnabled || !audioCtx) return;
+        try {
+          const t = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + dur + 0.03);
+        } catch (e) {
+          // Ignorar errores de audio
+        }
+      }
+
+      function sfxPick() {
+        playChime(523.25, 0.1, "sine", 0.055, 0);
+        playChime(783.99, 0.14, "triangle", 0.045, 0.045);
+      }
+
+      function sfxFeed() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playChime(f, 0.3, "triangle", 0.05, i * 0.06));
+      }
+
+      function sfxBloom() {
+        [392.0, 493.88, 587.33, 783.99, 987.77, 1174.66].forEach((f, i) => playChime(f, 0.55, "sine", 0.05, i * 0.07));
+      }
+
+      function tickMusic() {
+        if (!audioEnabled || !audioCtx) return;
+        try {
+          const now = audioCtx.currentTime;
+          if (musicNextT < now) musicNextT = now + 0.08;
+          while (musicNextT < now + 0.2) {
+            const f = MUSIC_NOTES[musicIdx % MUSIC_NOTES.length];
+            playChime(f, 0.95, "sine", 0.018, musicNextT - now);
+            musicNextT += 0.68;
+            musicIdx++;
+          }
+        } catch (e) {}
+      }
+
+      const btnAudio = document.getElementById("btn-audio");
       btnAudio.addEventListener("click", () => {
-        ensureAudio();
-        audioOn = !audioOn;
-        btnAudio.textContent = audioOn ? "🔊" : "🔇";
-        btnAudio.classList.toggle("muted", !audioOn);
-        if (audioOn) {
-          ambientNextTime = audioCtx.currentTime + 0.05;
-          sfxPop();
+        initAudioSafe();
+        audioEnabled = !audioEnabled;
+        btnAudio.textContent = audioEnabled ? "🔊" : "🔇";
+        btnAudio.classList.toggle("muted", !audioEnabled);
+        if (audioEnabled && audioCtx) {
+          musicNextT = audioCtx.currentTime + 0.05;
+          sfxPick();
         }
       });
 
       /* =========================================================================
-       * 4. MOTOR DE ARTE BEADED-PIXEL / MOSAICO LUMINOSO + CACHÉ DE SPRITES
+       * 4. MOTOR OFFSCREEN DE CUENTAS DE ALTA DENSIDAD (144 × 176 VIRTUALES)
        * ========================================================================= */
-      function drawBead(ctx, x, y, size, color, glow = false) {
-        const r = size * 0.36;
-        const half = size * 0.44;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.roundRect(x - half, y - half, half * 2, half * 2, r);
-        ctx.fill();
+      const GW = 144;
+      const GH = 176;
 
-        // Brillo especular superior izquierdo (efecto cuenta/mosaico)
-        ctx.fillStyle = glow ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.28)";
-        ctx.fillRect(x - half + 1, y - half + 1, Math.max(1.2, half * 0.65), Math.max(1.2, half * 0.55));
-      }
-
-      // Pre-renderizar los 10 sprites de flores en alta calidad para 60 FPS
-      const flowerSprites = {};
-
-      function buildFlowerSprites() {
-        const S = 76;
-        const cx = S / 2;
-        const cy = S / 2;
-        const b = 5.4; // tamaño de cada cuenta
-
-        FLOWERS.forEach((f) => {
-          const c = document.createElement("canvas");
-          c.width = S;
-          c.height = S;
-          const g = c.getContext("2d");
-
-          if (f.petalType === "sun") {
-            // Girasol / Gerbera: pétalos radiales en 2 capas + centro oscuro
-            for (let ring = 2; ring >= 1; ring--) {
-              const rad = ring === 2 ? 24 : 17;
-              const count = ring === 2 ? 16 : 12;
-              for (let i = 0; i < count; i++) {
-                const a = (i / count) * Math.PI * 2 + ring * 0.2;
-                drawBead(g, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, b, ring === 2 ? f.main : f.mid, true);
-              }
-            }
-            for (let y = -2; y <= 2; y++) {
-              for (let x = -2; x <= 2; x++) {
-                if (x * x + y * y <= 5) {
-                  drawBead(g, cx + x * (b * 0.85), cy + y * (b * 0.85), b * 0.92, f.center, false);
-                }
-              }
-            }
-          } else if (f.petalType === "rose") {
-            // Rosa / Peonía: espiral densa de pétalos
-            for (let i = 34; i >= 0; i--) {
-              const a = i * 0.68;
-              const rad = Math.sqrt(i) * 4.4;
-              const col = i < 6 ? f.center : i % 3 === 0 ? f.mid : f.main;
-              drawBead(g, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, b * 1.05, col, i % 4 === 0);
-            }
-          } else if (f.petalType === "cluster") {
-            // Hortensia: racimo mullido de florecitas
-            for (let i = 0; i < 32; i++) {
-              const a = i * 2.39996;
-              const rad = Math.sqrt(i) * 4.5;
-              const col = i % 3 === 0 ? f.center : i % 2 === 0 ? f.main : f.mid;
-              drawBead(g, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, b * 1.08, col, true);
-            }
-          } else if (f.petalType === "daisy") {
-            // Margarita: pétalos blancos largos + centro amarillo
-            for (let i = 0; i < 12; i++) {
-              const a = (i / 12) * Math.PI * 2;
-              drawBead(g, cx + Math.cos(a) * 14, cy + Math.sin(a) * 14, b, f.mid, false);
-              drawBead(g, cx + Math.cos(a) * 21, cy + Math.sin(a) * 21, b, f.main, true);
-            }
-            for (let y = -1; y <= 1; y++) {
-              for (let x = -1; x <= 1; x++) {
-                drawBead(g, cx + x * b * 0.85, cy + y * b * 0.85, b, f.center, true);
-              }
-            }
-          } else if (f.petalType === "pom") {
-            // Crisantemo: pompón vibrante de capas
-            for (let i = 40; i >= 0; i--) {
-              const a = i * 2.39996;
-              const rad = Math.sqrt(i) * 4.1;
-              const col = i < 5 ? f.center : i % 2 === 0 ? f.main : f.mid;
-              drawBead(g, cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, b, col, i < 8);
-            }
-          } else if (f.petalType === "orchid") {
-            // Orquídea: 5 pétalos elegantes con labio central fucsia
-            const angles = [-Math.PI / 2, -0.35, Math.PI + 0.35, 0.85, Math.PI - 0.85];
-            angles.forEach((a) => {
-              for (let d = 10; d <= 22; d += 6) {
-                drawBead(g, cx + Math.cos(a) * d, cy + Math.sin(a) * d, b * 1.1, d > 15 ? f.mid : f.main, true);
-              }
-            });
-            drawBead(g, cx, cy, b * 1.15, f.center, true);
-            drawBead(g, cx, cy + 5, b, f.center, false);
-          } else if (f.petalType === "spike") {
-            // Lavanda: espiga vertical de florecitas violetas
-            for (let y = -24; y <= 20; y += 5.5) {
-              const spread = 8 - Math.abs(y + 4) * 0.2;
-              drawBead(g, cx, cy + y, b, f.main, true);
-              if (spread > 2) {
-                drawBead(g, cx - spread, cy + y + 2, b * 0.92, f.mid, false);
-                drawBead(g, cx + spread, cy + y + 2, b * 0.92, f.center, true);
-              }
-            }
-          } else if (f.petalType === "tulip") {
-            // Tulipán blanco: copa elegante
-            for (let y = -16; y <= 16; y += 5.5) {
-              const w = y < -4 ? 14 : 18 - (y + 4) * 0.45;
-              for (let x = -w; x <= w; x += 5.5) {
-                if (y < -8 && Math.abs(x) < 4) continue;
-                const col = Math.abs(x) > w - 5 ? f.mid : y < -6 ? f.center : f.main;
-                drawBead(g, cx + x, cy + y, b, col, true);
-              }
-            }
-          }
-
-          flowerSprites[f.id] = c;
-        });
-      }
-
-      /* =========================================================================
-       * 5. LUMA, LA FOCA MÁGICA (ESTILO PIXEL-MOSAICO ANIMADO)
-       * ========================================================================= */
-      function drawLuma(ctx, cx, cy, scale, mood, t) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(scale, scale);
-
-        const b = 5.2;
-        const breathe = Math.sin(t * 2.6) * 2.2;
-        const bounce = mood === "happy" ? Math.abs(Math.sin(t * 11)) * 5 : 0;
-        ctx.translate(0, -bounce);
-
-        // Aura mágica suave detrás de Luma
-        const aura = ctx.createRadialGradient(0, -5, 10, 0, -5, 92);
-        aura.addColorStop(0, "rgba(167, 139, 250, 0.34)");
-        aura.addColorStop(0.6, "rgba(125, 211, 252, 0.14)");
-        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = aura;
-        ctx.beginPath();
-        ctx.arc(0, -5, 92, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Colita atrás a la derecha
-        for (let i = 0; i < 4; i++) {
-          drawBead(ctx, 46 + i * 4, 34 - i * 2 + Math.sin(t * 4) * 2, b, "#bfe3f7");
-        }
-
-        // Cuerpo gordito en cuentas blanco-perla y azul hielo
-        for (let y = 8; y <= 46; y += b) {
-          const ry = (y - 26) / 24;
-          const halfW = Math.sqrt(Math.max(0, 1 - ry * ry)) * 46;
-          for (let x = -halfW; x <= halfW; x += b) {
-            const isEdge = Math.abs(x) > halfW - 8 || y > 38;
-            const col = isEdge ? "#bfe3f7" : "#f5fbff";
-            drawBead(ctx, x, y + breathe * 0.4, b, col, !isEdge);
-          }
-        }
-
-        // Aletitas delanteras (aplauden si está feliz)
-        const clap = mood === "happy" ? Math.sin(t * 14) * 9 : Math.sin(t * 2) * 2;
-        for (let i = 0; i < 3; i++) {
-          drawBead(ctx, -38 - i * 4, 28 - clap * 0.6 + i * 2, b, "#d8f0fc");
-          drawBead(ctx, 38 + i * 4, 28 - clap * 0.6 + i * 2, b, "#d8f0fc");
-        }
-
-        // Cabeza redonda adorable
-        const headY = -12 + breathe * 0.7;
-        for (let y = -34; y <= 14; y += b) {
-          const ry = (y + 10) / 26;
-          const halfW = Math.sqrt(Math.max(0, 1 - ry * ry)) * 34;
-          for (let x = -halfW; x <= halfW; x += b) {
-            const isShadow = Math.abs(x) > halfW - 6 || y > 8;
-            drawBead(ctx, x, headY + y, b, isShadow ? "#cde9fa" : "#ffffff", !isShadow);
-          }
-        }
-
-        // Mejillas rosadas (más intensas si hace puchero o está feliz)
-        const cheekColor = mood === "happy" || mood === "pout" ? "#ff7eb6" : "#fda4af";
-        drawBead(ctx, -20, headY + 3, b * 1.15, cheekColor, true);
-        drawBead(ctx, -15, headY + 4, b, cheekColor, false);
-        drawBead(ctx, 20, headY + 3, b * 1.15, cheekColor, true);
-        drawBead(ctx, 15, headY + 4, b, cheekColor, false);
-
-        // Ojos según estado de ánimo
-        if (mood === "happy") {
-          // Arcos felices ^ ^
-          [-13, 13].forEach((ex) => {
-            drawBead(ctx, ex - 4, headY - 4, b * 0.85, "#182235");
-            drawBead(ctx, ex, headY - 8, b * 0.85, "#182235");
-            drawBead(ctx, ex + 4, headY - 4, b * 0.85, "#182235");
-          });
-        } else {
-          // Ojos grandes brillantes
-          [-13, 13].forEach((ex) => {
-            drawBead(ctx, ex, headY - 6, b * 1.5, "#0f172a");
-            drawBead(ctx, ex - 2, headY - 8, b * 0.55, "#ffffff", true);
-          });
-          // Ceño juguetón en estado inicial 'ask'
-          if (mood === "ask") {
-            drawBead(ctx, -16, headY - 14, b * 0.75, "#3b2a7d");
-            drawBead(ctx, -10, headY - 12, b * 0.75, "#3b2a7d");
-            drawBead(ctx, 16, headY - 14, b * 0.75, "#3b2a7d");
-            drawBead(ctx, 10, headY - 12, b * 0.75, "#3b2a7d");
-          }
-        }
-
-        // Naricita y boquita
-        drawBead(ctx, 0, headY + 1, b * 0.95, "#1e293b", true);
-        if (mood === "pout") {
-          drawBead(ctx, 0, headY + 7, b * 0.75, "#f43f8e");
-        } else {
-          drawBead(ctx, -4, headY + 6, b * 0.7, "#475569");
-          drawBead(ctx, 4, headY + 6, b * 0.7, "#475569");
-        }
-
-        // Bigotitos
-        const wig = Math.sin(t * 5) * 1.5;
-        ctx.strokeStyle = "rgba(186, 230, 253, 0.85)";
-        ctx.lineWidth = 1.6;
-        [-1, 1].forEach((s) => {
-          ctx.beginPath();
-          ctx.moveTo(s * 14, headY + 2);
-          ctx.lineTo(s * 30, headY + wig);
-          ctx.moveTo(s * 14, headY + 6);
-          ctx.lineTo(s * 29, headY + 8 - wig);
-          ctx.stroke();
-        });
-
-        // Sombrerito de maga azul índigo/morado con estrellas doradas
-        const hatY = headY - 32;
-        // Ala del sombrero
-        for (let x = -28; x <= 28; x += b) {
-          drawBead(ctx, x, hatY, b, "#4c3599", true);
-        }
-        // Cono del sombrero
-        for (let row = 1; row <= 6; row++) {
-          const w = (6 - row) * 3.8;
-          const tilt = row * 1.6;
-          for (let x = -w; x <= w; x += b) {
-            const isBand = row === 1;
-            const col = isBand ? "#ffd966" : row % 2 === 0 ? "#3b2a7d" : "#5b40b8";
-            drawBead(ctx, x + tilt, hatY - row * 4.8, b, col, isBand);
-          }
-        }
-        // Estrellita dorada en el sombrero
-        drawBead(ctx, 4, hatY - 14, b * 0.85, "#ffe484", true);
-
-        // Chispas mágicas orbitando el sombrero
-        for (let i = 0; i < 5; i++) {
-          const a = t * 1.8 + (i * Math.PI * 2) / 5;
-          const sx = Math.cos(a) * 52;
-          const sy = headY - 26 + Math.sin(a) * 18;
-          const sz = 3.2 + Math.sin(t * 6 + i) * 1.2;
-          drawBead(ctx, sx, sy, sz, i % 2 === 0 ? "#ffe484" : "#c4b5fd", true);
-        }
-
-        ctx.restore();
-      }
-
-      // Dibujar el ícono del Pescadito Estelar en su tarjeta
-      function drawSnackFish(ctx, cx, cy, scale = 1) {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(scale, scale);
-        const b = 5;
-        // Cuerpo celeste/dorado
-        const pts = [
-          [-14, -6, "#7dd3fc"], [-14, 6, "#7dd3fc"], [-10, 0, "#38bdf8"],
-          [-4, -6, "#38bdf8"], [-4, 0, "#bae6fd"], [-4, 6, "#38bdf8"],
-          [2, -8, "#fde047"], [2, -2, "#fef08a"], [2, 4, "#fde047"],
-          [8, -6, "#7dd3fc"], [8, 0, "#bae6fd"], [8, 6, "#7dd3fc"],
-          [14, 0, "#38bdf8"]
-        ];
-        pts.forEach(([x, y, col]) => drawBead(ctx, x, y, b, col, true));
-        drawBead(ctx, 9, -2, 3, "#0f172a");
-        ctx.restore();
-      }
-
-      /* =========================================================================
-       * 6. RENDERIZADOR DE RAMO COMPLETO (STUDIO Y REGALO)
-       * ========================================================================= */
       function mulberry32(seed) {
         let a = seed >>> 0;
         return () => {
@@ -1539,123 +1322,491 @@
         };
       }
 
-      function drawBouquet(ctx, cx, cy, scale, config, t) {
-        const list = config.flowers && config.flowers.length ? config.flowers : [];
-        if (!list.length) return;
-
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.scale(scale, scale);
-
-        const paperObj = PAPERS.find((p) => p.id === config.paper) || PAPERS[0];
-        const ribbonObj = RIBBONS.find((r) => r.id === config.ribbon) || RIBBONS[1];
-        const rng = mulberry32(config.seed || 42);
-        const b = 5.5;
-
-        // 1. Papel trasero (envoltura tipo cono en mosaico)
-        if (paperObj.id !== "none") {
-          for (let y = -115; y <= 95; y += b) {
-            const frac = (y + 115) / 210;
-            const halfW = 108 * (1 - frac * 0.72);
-            for (let x = -halfW; x <= halfW; x += b) {
-              if (y < -85 && Math.abs(x) < 28) continue;
-              const isEdge = Math.abs(x) > halfW - 10;
-              drawBead(ctx, x, y, b, isEdge ? paperObj.dark : paperObj.color, !isEdge);
+      class BeadGrid {
+        constructor(w, h) {
+          this.w = w;
+          this.h = h;
+          this.cells = new Array(w * h).fill(null);
+        }
+        clear() {
+          this.cells.fill(null);
+        }
+        set(x, y, col) {
+          const ix = Math.round(x);
+          const iy = Math.round(y);
+          if (ix < 0 || ix >= this.w || iy < 0 || iy >= this.h) return;
+          this.cells[iy * this.w + ix] = col;
+        }
+        circle(cx, cy, r, col) {
+          const r2 = r * r;
+          const x0 = Math.floor(cx - r), x1 = Math.ceil(cx + r);
+          const y0 = Math.floor(cy - r), y1 = Math.ceil(cy + r);
+          for (let y = y0; y <= y1; y++) {
+            for (let x = x0; x <= x1; x++) {
+              const dx = x - cx, dy = y - cy;
+              if (dx * dx + dy * dy <= r2) this.set(x, y, col);
             }
           }
         }
-
-        // 2. Tallos verdes en abanico
-        const stemCount = Math.min(18, Math.max(7, list.length + 2));
-        for (let i = 0; i < stemCount; i++) {
-          const u = stemCount === 1 ? 0 : (i / (stemCount - 1)) * 2 - 1;
-          const topX = u * 68;
-          const botX = u * 22;
-          for (let s = 0; s <= 14; s++) {
-            const f = s / 14;
-            const sx = topX + (botX - topX) * f;
-            const sy = -20 + f * 125;
-            drawBead(ctx, sx, sy, 4.6, s % 2 === 0 ? "#4ade80" : "#22c55e", false);
-          }
-        }
-
-        // 3. Follaje verde detrás de las flores
-        for (let i = 0; i < 24; i++) {
-          const a = (i / 24) * Math.PI * 2;
-          const rx = Math.cos(a) * (76 + rng() * 24);
-          const ry = -52 + Math.sin(a) * (58 + rng() * 18);
-          drawBead(ctx, rx, ry, 6.2, i % 2 === 0 ? "#16a34a" : "#22c55e", true);
-        }
-
-        // 4. Posicionar todas las flores en capas armónicas
-        const placed = list.map((fid, idx) => {
-          const golden = idx * 2.39996 + (config.seed || 42) * 0.17;
-          const rad = idx === 0 ? 0 : Math.sqrt(idx) * 24.5;
-          const x = Math.cos(golden) * Math.min(rad, 84);
-          const y = -56 + Math.sin(golden) * Math.min(rad * 0.78, 66);
-          const sz = 0.78 + (idx % 3) * 0.14;
-          return { fid, x, y, sz };
-        });
-
-        // Ordenar de atrás hacia adelante (arriba -> abajo)
-        placed.sort((a, b2) => a.y - b2.y);
-
-        placed.forEach((p) => {
-          const spr = flowerSprites[p.fid];
-          if (!spr) return;
-          const w = spr.width * p.sz;
-          const h = spr.height * p.sz;
-          ctx.drawImage(spr, p.x - w / 2, p.y - h / 2, w, h);
-        });
-
-        // 5. Solapa frontal del papel
-        if (paperObj.id !== "none") {
-          for (let y = 18; y <= 98; y += b) {
-            const frac = (y - 18) / 80;
-            const halfW = 56 * (1 - frac * 0.56);
-            for (let x = -halfW; x <= halfW; x += b) {
-              const isFold = y < 26 || Math.abs(x) > halfW - 7;
-              drawBead(ctx, x, y, b, isFold ? paperObj.dark : paperObj.color, !isFold);
+        ellipse(cx, cy, rx, ry, col, rot = 0) {
+          const cos = Math.cos(-rot), sin = Math.sin(-rot);
+          const maxR = Math.ceil(Math.max(rx, ry));
+          for (let dy = -maxR; dy <= maxR; dy++) {
+            for (let dx = -maxR; dx <= maxR; dx++) {
+              const tx = dx * cos - dy * sin;
+              const ty = dx * sin + dy * cos;
+              if ((tx * tx) / (rx * rx) + (ty * ty) / (ry * ry) <= 1) {
+                this.set(cx + dx, cy + dy, col);
+              }
             }
           }
         }
-
-        // 6. Cinta y lazo atado alrededor de los tallos
-        for (let y = 46; y <= 62; y += 5) {
-          for (let x = -28; x <= 28; x += 5) {
-            drawBead(ctx, x, y, 5, y === 46 ? ribbonObj.dark : ribbonObj.color, true);
+        line(x0, y0, x1, y1, col, thickness = 1) {
+          const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.4));
+          for (let i = 0; i <= steps; i++) {
+            const u = i / steps;
+            const x = x0 + (x1 - x0) * u;
+            const y = y0 + (y1 - y0) * u;
+            if (thickness <= 1) this.set(x, y, col);
+            else this.circle(x, y, thickness * 0.55, col);
           }
         }
-        // Lazo izquierdo y derecho
-        [-1, 1].forEach((side) => {
-          for (let i = 0; i < 4; i++) {
-            drawBead(ctx, side * (16 + i * 5), 54 - i * 3, 5.2, ribbonObj.color, true);
-            drawBead(ctx, side * (16 + i * 5), 58 + i * 4, 5.2, ribbonObj.dark, false);
-          }
-        });
-        drawBead(ctx, 0, 54, 7.5, ribbonObj.color, true);
+        renderTo(ctx, dx, dy, dw, dh) {
+          const cell = Math.min(dw / this.w, dh / this.h);
+          const ox = dx + (dw - this.w * cell) * 0.5;
+          const oy = dy + (dh - this.h * cell) * 0.5;
+          const rad = Math.max(0.9, cell * 0.43);
+          const specR = Math.max(0.5, rad * 0.34);
 
-        // 7. Bendición Mágica de Luma (polvo estelar brillante)
-        if (config.blessing) {
-          for (let i = 0; i < 20; i++) {
-            const a = t * 0.8 + i * 1.1;
-            const sx = Math.cos(a + i) * (35 + (i % 5) * 18);
-            const sy = -55 + Math.sin(a * 0.7 + i) * 75;
-            const alpha = 0.4 + 0.6 * Math.abs(Math.sin(t * 3 + i));
-            ctx.save();
-            ctx.globalAlpha = alpha;
-            drawBead(ctx, sx, sy, 4.2, i % 2 === 0 ? "#ffe484" : "#c4b5fd", true);
-            ctx.restore();
+          for (let y = 0; y < this.h; y++) {
+            const rowOff = y * this.w;
+            const py = oy + (y + 0.5) * cell;
+            for (let x = 0; x < this.w; x++) {
+              const col = this.cells[rowOff + x];
+              if (!col) continue;
+              const px = ox + (x + 0.5) * cell;
+
+              ctx.fillStyle = col;
+              ctx.beginPath();
+              ctx.arc(px, py, rad, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Brillo especular diminuto arriba-izquierda (efecto cuenta luminosa)
+              ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
+              ctx.beginPath();
+              ctx.arc(px - rad * 0.32, py - rad * 0.32, specR, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         }
-
-        ctx.restore();
       }
 
       /* =========================================================================
-       * 7. ESCENA 1: FACHADA EXTERIOR
+       * 5. PINTORES BOTÁNICOS DE ALTA FIDELIDAD EN EL BEADGRID
        * ========================================================================= */
-      const facadeCanvas = document.getElementById("facadeCanvas");
+      function paintFlowerOnGrid(grid, id, cx, cy, scale, rng) {
+        const s = scale;
+        if (id === "girasoles") {
+          // 16 pétalos dorados/ámbar en doble capa + centro café texturizado
+          for (let layer = 0; layer < 2; layer++) {
+            const count = 16;
+            const len = (layer === 0 ? 15.5 : 12.5) * s;
+            const offset = layer * (Math.PI / count);
+            for (let i = 0; i < count; i++) {
+              const a = (i / count) * Math.PI * 2 + offset;
+              const px = cx + Math.cos(a) * (len * 0.68);
+              const py = cy + Math.sin(a) * (len * 0.68);
+              grid.ellipse(px, py, 4.8 * s, 2.3 * s, layer === 0 ? "#f59e0b" : "#fde047", a);
+            }
+          }
+          grid.circle(cx, cy, 7.2 * s, "#451a03");
+          for (let i = 0; i < 24; i++) {
+            const a = i * 2.39996;
+            const r = Math.sqrt(i) * 1.25 * s;
+            grid.set(cx + Math.cos(a) * r, cy + Math.sin(a) * r, i % 3 === 0 ? "#92400e" : "#78350f");
+          }
+        } else if (id === "rosas") {
+          // Pétalos carmesí/rojo en espiral sombreada con luces brillantes
+          grid.circle(cx, cy, 13 * s, "#881337");
+          for (let i = 28; i >= 0; i--) {
+            const a = i * 0.72;
+            const r = Math.sqrt(i) * 2.1 * s;
+            const col = i < 4 ? "#4c0519" : i % 4 === 0 ? "#fb7185" : i % 2 === 0 ? "#e11d48" : "#be123c";
+            grid.circle(cx + Math.cos(a) * r, cy + Math.sin(a) * r, (2.6 + (i / 28) * 1.8) * s, col);
+          }
+        } else if (id === "margaritas") {
+          // Racimo de 2-3 margaritas blancas con centro amarillo soleado
+          const subs = [
+            [0, 0, 1.0],
+            [-9 * s, -6 * s, 0.78],
+            [9 * s, 5 * s, 0.76]
+          ];
+          subs.forEach(([ox, oy, subS]) => {
+            const sx = cx + ox, sy = cy + oy, sc = s * subS;
+            for (let i = 0; i < 10; i++) {
+              const a = (i / 10) * Math.PI * 2;
+              grid.ellipse(sx + Math.cos(a) * 6.8 * sc, sy + Math.sin(a) * 6.8 * sc, 4.2 * sc, 1.9 * sc, i % 2 === 0 ? "#ffffff" : "#e2e8f0", a);
+            }
+            grid.circle(sx, sy, 3.6 * sc, "#facc15");
+            grid.circle(sx - 0.8 * sc, sy - 0.8 * sc, 1.4 * sc, "#fef08a");
+          });
+        } else if (id === "lavanda") {
+          // Espigas verticales altas con capullos morados/lavanda en gradiente
+          [-5 * s, 0, 5 * s].forEach((ox, idx) => {
+            const hTop = -19 * s + idx * 3 * s;
+            grid.line(cx + ox, cy + 12 * s, cx + ox * 1.2, cy + hTop, "#3ca336", 1.2);
+            for (let y = hTop; y <= 6 * s; y += 2.6 * s) {
+              const spread = (3.4 - Math.abs(y - hTop) * 0.08) * s;
+              const col = y < -8 * s ? "#ddd6fe" : y < -1 * s ? "#a78bfa" : "#7c3aed";
+              grid.circle(cx + ox + (rng() - 0.5) * 1.6, cy + y, Math.max(1.5, spread * 0.7), col);
+              grid.circle(cx + ox - spread * 0.7, cy + y + 1, 1.5 * s, "#8b5cf6");
+              grid.circle(cx + ox + spread * 0.7, cy + y + 1, 1.5 * s, "#c4b5fd");
+            }
+          });
+        } else if (id === "hortensias") {
+          // Nube globular densa de florecitas azules/lilas de 4 pétalos
+          const cols = ["#60a5fa", "#93c5fd", "#818cf8", "#bfdbfe", "#a5b4fc"];
+          for (let i = 0; i < 34; i++) {
+            const a = i * 2.39996;
+            const r = Math.sqrt(i) * 2.4 * s;
+            const fx = cx + Math.cos(a) * r;
+            const fy = cy + Math.sin(a) * r;
+            const col = cols[i % cols.length];
+            grid.circle(fx - 1.5 * s, fy, 1.8 * s, col);
+            grid.circle(fx + 1.5 * s, fy, 1.8 * s, col);
+            grid.circle(fx, fy - 1.5 * s, 1.8 * s, col);
+            grid.circle(fx, fy + 1.5 * s, 1.8 * s, col);
+            grid.set(fx, fy, "#eff6ff");
+          }
+        } else if (id === "gerberas") {
+          // Estallido radial denso de 18 pétalos coral/naranja/fucsia
+          for (let layer = 0; layer < 2; layer++) {
+            const count = 18;
+            const len = (layer === 0 ? 15 : 11.5) * s;
+            for (let i = 0; i < count; i++) {
+              const a = (i / count) * Math.PI * 2 + layer * 0.17;
+              grid.ellipse(cx + Math.cos(a) * len * 0.65, cy + Math.sin(a) * len * 0.65, 4.8 * s, 1.9 * s, layer === 0 ? "#f97316" : "#fb7185", a);
+            }
+          }
+          grid.circle(cx, cy, 5.2 * s, "#facc15");
+          grid.circle(cx, cy, 3.2 * s, "#451a03");
+        } else if (id === "peonias") {
+          // Pompones mullidos de pétalos rosa/magenta con reflejos crema
+          grid.circle(cx, cy, 13.5 * s, "#db2777");
+          for (let i = 30; i >= 0; i--) {
+            const a = i * 2.39996;
+            const r = Math.sqrt(i) * 2.15 * s;
+            const col = i < 5 ? "#fef08a" : i % 3 === 0 ? "#fbcfe8" : i % 2 === 0 ? "#f472b6" : "#ec4899";
+            grid.circle(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.1 * s, col);
+          }
+        } else if (id === "orquideas") {
+          // Vara arqueada con flores mariposa blancas y magenta
+          grid.line(cx - 4 * s, cy + 14 * s, cx + 4 * s, cy - 15 * s, "#2d8a34", 1.3);
+          [[-2 * s, 3 * s], [2 * s, -8 * s]].forEach(([ox, oy]) => {
+            const fx = cx + ox, fy = cy + oy;
+            [-Math.PI / 2, -0.35, Math.PI + 0.35, 0.85, Math.PI - 0.85].forEach((a) => {
+              grid.ellipse(fx + Math.cos(a) * 5.8 * s, fy + Math.sin(a) * 5.8 * s, 4.2 * s, 2.7 * s, "#ffffff", a);
+              grid.ellipse(fx + Math.cos(a) * 4.5 * s, fy + Math.sin(a) * 4.5 * s, 2.6 * s, 1.6 * s, "#f5d0fe", a);
+            });
+            grid.circle(fx, fy, 2.8 * s, "#db2777");
+            grid.set(fx, fy, "#fde047");
+          });
+        } else if (id === "calas") {
+          // Copas blancas cremosas esculpidas con pistilo dorado
+          [-4.5 * s, 4.5 * s].forEach((ox, idx) => {
+            const fx = cx + ox, fy = cy + (idx === 0 ? -3 * s : 3 * s);
+            grid.ellipse(fx, fy, 6.2 * s, 9.2 * s, "#cbd5e1", idx === 0 ? -0.2 : 0.2);
+            grid.ellipse(fx, fy - 1 * s, 5.2 * s, 8.0 * s, "#f8fafc", idx === 0 ? -0.2 : 0.2);
+            grid.line(fx, fy + 3 * s, fx, fy - 5.5 * s, "#facc15", 1.6 * s);
+          });
+        } else if (id === "crisantemos") {
+          // Pompones radiales rojo-anaranjado intensos
+          for (let i = 36; i >= 0; i--) {
+            const a = i * 2.39996;
+            const r = Math.sqrt(i) * 2.2 * s;
+            const col = i < 4 ? "#fde047" : i % 3 === 0 ? "#f97316" : i % 2 === 0 ? "#dc2626" : "#ea580c";
+            grid.ellipse(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 3.2 * s, 1.8 * s, col, a);
+          }
+        }
+      }
+
+      function paintFoliageBranch(grid, type, x0, y0, angle, len, rng) {
+        const x1 = x0 + Math.cos(angle) * len;
+        const y1 = y0 + Math.sin(angle) * len;
+        grid.line(x0, y0, x1, y1, "#1f6b24", 1.2);
+        const pairs = type === "eucalipto" ? 5 : 7;
+        for (let i = 1; i <= pairs; i++) {
+          const u = i / (pairs + 0.4);
+          const bx = x0 + (x1 - x0) * u;
+          const by = y0 + (y1 - y0) * u;
+          const perp = angle + Math.PI / 2;
+          if (type === "eucalipto") {
+            const lr = 3.2 - u * 1.0;
+            grid.circle(bx + Math.cos(perp) * 3.4, by + Math.sin(perp) * 3.4, lr, i % 2 === 0 ? "#6ee7b7" : "#34d399");
+            grid.circle(bx - Math.cos(perp) * 3.4, by - Math.sin(perp) * 3.4, lr, i % 2 === 0 ? "#34d399" : "#10b981");
+          } else {
+            const fl = (6.5 - u * 3.2);
+            grid.line(bx, by, bx + Math.cos(perp - 0.35) * fl, by + Math.sin(perp - 0.35) * fl, "#4ade80", 1.4);
+            grid.line(bx, by, bx - Math.cos(perp + 0.35) * fl, by - Math.sin(perp + 0.35) * fl, "#22c55e", 1.4);
+          }
+        }
+      }
+
+      /* =========================================================================
+       * 6. COMPOSITOR COMPLETO DEL RAMO (PAINTER'S ALGORITHM ESTRICTO)
+       * ========================================================================= */
+      const bouquetGrid = new BeadGrid(GW, GH);
+      const bouquetCacheCanvas = document.createElement("canvas");
+      bouquetCacheCanvas.width = GW * 4;
+      bouquetCacheCanvas.height = GH * 4;
+      const bouquetCacheCtx = bouquetCacheCanvas.getContext("2d");
+      let lastBouquetKey = "";
+
+      function buildBouquetGrid(config) {
+        bouquetGrid.clear();
+        const items = config.items && config.items.length ? config.items : [];
+        if (!items.length) return;
+
+        const rng = mulberry32(config.seed || 73);
+        const paper = PAPERS.find((p) => p.id === config.paper) || PAPERS[0];
+        const ribbon = RIBBONS.find((r) => r.id === config.ribbon) || RIBBONS[0];
+        const cx = 72;
+        const waistY = 128;
+
+        // a) PAPEL TRASERO (SOLO si paper !== 'none', detrás de las flores)
+        if (paper.id !== "none") {
+          for (let y = 26; y <= 158; y++) {
+            const frac = (y - 26) / 132;
+            const halfW = 54 * (1 - frac * 0.72) + Math.sin(frac * Math.PI) * 6;
+            for (let x = cx - halfW; x <= cx + halfW; x++) {
+              // Escote en V suave arriba para que luzca como abanico plegado
+              if (y < 42 && Math.abs(x - cx) < (42 - y) * 0.9) continue;
+              const edge = Math.abs(x - cx) > halfW - 4;
+              const pleat = Math.abs((x - cx) % 14) < 2;
+              const col = edge ? paper.dark : pleat ? paper.light : paper.main;
+              bouquetGrid.set(x, y, col);
+            }
+          }
+        }
+
+        // b) TALLOS FRONDOSOS (20 tallos verdes convergiendo en la cintura y~128)
+        const stemCols = ["#1f6b24", "#3ca336", "#6ed14b"];
+        const stemCount = 20;
+        for (let i = 0; i < stemCount; i++) {
+          const u = (i / (stemCount - 1)) * 2 - 1;
+          const topX = cx + u * 36;
+          const topY = 74 + Math.abs(u) * 14;
+          const waistX = cx + u * 7.5;
+          const botX = cx + u * 16;
+          const botY = 166 - Math.abs(u) * 3;
+          const col = stemCols[i % stemCols.length];
+          bouquetGrid.line(topX, topY, waistX, waistY, col, 1.5);
+          bouquetGrid.line(waistX, waistY, botX, botY, col, 1.6);
+        }
+
+        // c) FOLLAJE ABUNDANTE (Eucalipto y Helechos sobresaliendo alrededor)
+        const extraFoliage = items.filter((id) => id === "eucalipto" || id === "helechos");
+        const baseBranches = 10 + Math.min(6, extraFoliage.length * 2);
+        for (let i = 0; i < baseBranches; i++) {
+          const a = -Math.PI * 0.92 + (i / (baseBranches - 1)) * Math.PI * 0.84;
+          const type = i % 2 === 0 ? "eucalipto" : "helechos";
+          paintFoliageBranch(bouquetGrid, type, cx + Math.cos(a) * 12, 82 + Math.sin(a) * 8, a, 38 + (i % 3) * 8, rng);
+        }
+
+        // d) FLORES GRANDES, DENSAS Y SUPERPUESTAS (radios 11 a 19 cuentas)
+        const flowers = items.filter((id) => CATALOG_MAP[id] && CATALOG_MAP[id].kind === "flower");
+        const drawList = flowers.length ? flowers : ["girasoles", "rosas", "margaritas"];
+
+        const placed = drawList.map((fid, idx) => {
+          const golden = idx * 2.39996 + (config.seed || 73) * 0.13;
+          const rad = idx === 0 ? 0 : Math.sqrt(idx) * 12.2;
+          const fx = cx + Math.cos(golden) * Math.min(rad, 42);
+          const fy = 68 + Math.sin(golden) * Math.min(rad * 0.78, 34);
+          const sc = 0.88 + (idx % 3) * 0.12;
+          return { fid, fx, fy, sc };
+        });
+
+        // Ordenar de arriba hacia abajo para volumen natural
+        placed.sort((a, b) => a.fy - b.fy);
+        placed.forEach((p) => paintFlowerOnGrid(bouquetGrid, p.fid, p.fx, p.fy, p.sc, rng));
+
+        // e) CUELLO FRONTAL DEL PAPEL (SOLO sobre la parte baja de los tallos, NUNCA sobre flores)
+        if (paper.id !== "none") {
+          for (let y = 112; y <= 156; y++) {
+            const frac = (y - 112) / 44;
+            const halfW = 24 * (1 - frac * 0.42);
+            for (let x = cx - halfW; x <= cx + halfW; x++) {
+              // Pliegue en V abierto arriba
+              if (y < 124 && Math.abs(x - cx) < (124 - y) * 1.1) continue;
+              const isEdge = y < 116 || Math.abs(x - cx) > halfW - 3;
+              bouquetGrid.set(x, y, isEdge ? paper.dark : paper.main);
+            }
+          }
+        }
+
+        // f) CINTA / CORDEL TEJIDO EN LA CINTURA (y ~ 124..134)
+        for (let y = waistY - 4; y <= waistY + 5; y++) {
+          const halfW = 12.5 + Math.abs(y - waistY) * 0.25;
+          for (let x = cx - halfW; x <= cx + halfW; x++) {
+            const weave = (Math.round(x) + y) % 3 === 0;
+            const col = y === waistY - 4 ? ribbon.dark : weave ? ribbon.light : ribbon.main;
+            bouquetGrid.set(x, y, col);
+          }
+        }
+        // Pequeño lazo y puntas colgantes
+        bouquetGrid.ellipse(cx - 10, waistY + 1, 5.5, 3.2, ribbon.main, -0.3);
+        bouquetGrid.ellipse(cx + 10, waistY + 1, 5.5, 3.2, ribbon.main, 0.3);
+        bouquetGrid.circle(cx, waistY + 1, 3.2, ribbon.light);
+        bouquetGrid.line(cx - 3, waistY + 4, cx - 10, waistY + 16, ribbon.dark, 2.2);
+        bouquetGrid.line(cx + 3, waistY + 4, cx + 10, waistY + 16, ribbon.main, 2.2);
+      }
+
+      function ensureBouquetCache() {
+        const key = JSON.stringify({
+          items: state.basket,
+          paper: state.paper,
+          ribbon: state.ribbon,
+          seed: state.seed
+        });
+        if (key === lastBouquetKey) return;
+        lastBouquetKey = key;
+        buildBouquetGrid({
+          items: state.basket,
+          paper: state.paper,
+          ribbon: state.ribbon,
+          seed: state.seed
+        });
+        bouquetCacheCtx.clearRect(0, 0, bouquetCacheCanvas.width, bouquetCacheCanvas.height);
+        bouquetGrid.renderTo(bouquetCacheCtx, 0, 0, bouquetCacheCanvas.width, bouquetCacheCanvas.height);
+      }
+
+      // Pre-renderizar sprites individuales de cada flor en BeadGrid para la fachada y el pasillo
+      const miniSprites = {};
+      function buildMiniSprites() {
+        const g = new BeadGrid(44, 44);
+        const rng = mulberry32(99);
+        CATALOG.forEach((item) => {
+          g.clear();
+          if (item.kind === "flower") {
+            paintFlowerOnGrid(g, item.id, 22, 22, 1.05, rng);
+          } else {
+            paintFoliageBranch(g, item.id, 22, 38, -Math.PI / 2, 28, rng);
+          }
+          const c = document.createElement("canvas");
+          c.width = 132;
+          c.height = 132;
+          g.renderTo(c.getContext("2d"), 0, 0, 132, 132);
+          miniSprites[item.id] = c;
+        });
+      }
+
+      /* =========================================================================
+       * 7. LUMA, LA FOCA MÁGICA EN ARTE DE CUENTAS (4 EXPRESIONES)
+       * ========================================================================= */
+      const lumaSprites = {};
+      function buildLumaSprite(mood) {
+        const g = new BeadGrid(64, 60);
+        const cx = 32;
+        const cy = 36;
+
+        // Colita a la derecha
+        g.ellipse(cx + 18, cy + 10, 6, 3.2, "#bfe3f7", -0.3);
+        // Cuerpo regordete blanco-perla / azul hielo
+        g.ellipse(cx, cy + 8, 17, 11, "#bfe3f7");
+        g.ellipse(cx, cy + 6.5, 15.2, 9.5, "#f5fbff");
+        // Aletitas delanteras
+        const flipY = mood === "starry" ? cy + 5 : cy + 12;
+        g.ellipse(cx - 14, flipY, 5.2, 3.0, "#d8f0fc", mood === "starry" ? -0.4 : 0.3);
+        g.ellipse(cx + 14, flipY, 5.2, 3.0, "#d8f0fc", mood === "starry" ? 0.4 : -0.3);
+
+        // Cabeza redonda adorable
+        const hy = cy - 7;
+        g.ellipse(cx, hy, 13.5, 11.2, "#cde9fa");
+        g.ellipse(cx, hy - 0.8, 12.2, 10.0, "#ffffff");
+
+        // Mejillas rosadas
+        const cheekCol = mood === "starry" || mood === "happy" ? "#ff7eb6" : "#fda4af";
+        g.circle(cx - 8, hy + 2.5, 2.4, cheekCol);
+        g.circle(cx + 8, hy + 2.5, 2.4, cheekCol);
+
+        // Ojos según estado: grumpy | curious | happy | starry
+        if (mood === "happy") {
+          [-5.5, 5.5].forEach((ox) => {
+            g.set(cx + ox - 2, hy - 1, "#182235");
+            g.set(cx + ox - 1, hy - 2, "#182235");
+            g.set(cx + ox, hy - 2.5, "#182235");
+            g.set(cx + ox + 1, hy - 2, "#182235");
+            g.set(cx + ox + 2, hy - 1, "#182235");
+          });
+        } else {
+          [-5.5, 5.5].forEach((ox) => {
+            g.circle(cx + ox, hy - 2, 2.5, "#0f172a");
+            g.set(cx + ox - 0.8, hy - 2.8, mood === "starry" ? "#ffe07d" : "#ffffff");
+            if (mood === "starry") g.set(cx + ox + 0.8, hy - 1.2, "#7dd3fc");
+          });
+          if (mood === "grumpy") {
+            // Ceño fruncido tierno
+            g.line(cx - 8, hy - 6, cx - 3, hy - 4.5, "#3b2a7d", 1.2);
+            g.line(cx + 8, hy - 6, cx + 3, hy - 4.5, "#3b2a7d", 1.2);
+          }
+        }
+
+        // Naricita y boquita
+        g.circle(cx, hy + 1, 1.5, "#1e293b");
+        g.set(cx - 2, hy + 3.2, "#475569");
+        g.set(cx + 2, hy + 3.2, "#475569");
+        if (mood === "grumpy") g.set(cx, hy + 4.2, "#f43f8e");
+
+        // Bigotitos
+        g.line(cx - 11, hy + 1, cx - 16, hy, "#bae6fd", 1);
+        g.line(cx - 11, hy + 3, cx - 16, hy + 4, "#bae6fd", 1);
+        g.line(cx + 11, hy + 1, cx + 16, hy, "#bae6fd", 1);
+        g.line(cx + 11, hy + 3, cx + 16, hy + 4, "#bae6fd", 1);
+
+        // Sombrerito puntiagudo azul noche con estrellas doradas
+        const hatY = hy - 10;
+        g.ellipse(cx, hatY, 13, 2.5, "#4c3599");
+        for (let row = 0; row < 12; row++) {
+          const hw = Math.max(0.8, (12 - row) * 0.72);
+          const tilt = row * 0.35;
+          for (let x = -hw; x <= hw; x++) {
+            const col = row < 2 ? "#ffe07d" : row % 3 === 0 ? "#31206b" : "#4c3599";
+            g.set(cx + x + tilt, hatY - 1 - row, col);
+          }
+        }
+        // Estrellita en el sombrero
+        g.set(cx + 2, hatY - 6, "#ffe07d");
+        g.set(cx - 2, hatY - 4, "#fef08a");
+
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 240;
+        g.renderTo(c.getContext("2d"), 0, 0, 256, 240);
+        return c;
+      }
+
+      function buildAllLumaSprites() {
+        ["grumpy", "curious", "happy", "starry"].forEach((m) => {
+          lumaSprites[m] = buildLumaSprite(m);
+        });
+      }
+
+      // Dibujar paquete de Pescaditos Estelares
+      function drawSnackPackIcon() {
+        const c = document.getElementById("snack-pack-canvas");
+        const g = new BeadGrid(24, 15);
+        g.ellipse(12, 7.5, 7, 4, "#38bdf8");
+        g.ellipse(13, 7.5, 4, 2.8, "#fde047");
+        g.line(4, 4, 6, 7.5, "#7dd3fc", 2);
+        g.line(4, 11, 6, 7.5, "#7dd3fc", 2);
+        g.set(16, 6.5, "#0f172a");
+        g.renderTo(c.getContext("2d"), 0, 0, c.width, c.height);
+      }
+
+      /* =========================================================================
+       * 8. ESCENA 1: FACHADA EXTERIOR
+       * ========================================================================= */
+      const facadeCanvas = document.getElementById("facade-canvas");
       const facadeCtx = facadeCanvas.getContext("2d");
 
       function renderFacade(t) {
@@ -1663,471 +1814,450 @@
         const h = facadeCanvas.height;
         const cx = w / 2;
 
-        // Fondo nocturno de invernadero
         const bg = facadeCtx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, "#050d0a");
-        bg.addColorStop(0.65, "#0d1f18");
-        bg.addColorStop(1, "#16141a");
+        bg.addColorStop(0, "#050e0a");
+        bg.addColorStop(0.65, "#0d2219");
+        bg.addColorStop(1, "#14161a");
         facadeCtx.fillStyle = bg;
         facadeCtx.fillRect(0, 0, w, h);
 
-        // Estrellitas arriba
-        for (let i = 0; i < 45; i++) {
+        // Estrellas nocturnas
+        for (let i = 0; i < 42; i++) {
           const sx = ((i * 197) % 1000) / 1000 * w;
-          const sy = ((i * 83) % 350) / 1000 * h;
-          const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2 + i));
-          facadeCtx.fillStyle = `rgba(255, 240, 190, ${tw})`;
+          const sy = ((i * 79) % 320) / 1000 * h;
+          facadeCtx.fillStyle = `rgba(255, 242, 195, ${0.3 + 0.7 * Math.abs(Math.sin(t * 2 + i))})`;
           facadeCtx.fillRect(sx, sy, 2.5, 2.5);
         }
 
-        // Edificio de la floristería
-        const shopW = Math.min(w * 0.86, 680);
+        const shopW = Math.min(w * 0.88, 760);
         const shopH = h * 0.56;
         const shopX = cx - shopW / 2;
         const shopY = h * 0.22;
 
-        // Pared verde oscuro
-        facadeCtx.fillStyle = "#0b1a14";
+        // Pared de la floristería
+        facadeCtx.fillStyle = "#0a1c14";
         facadeCtx.fillRect(shopX, shopY, shopW, shopH);
-        facadeCtx.strokeStyle = "#2b4a3c";
+        facadeCtx.strokeStyle = "#2b4e3f";
         facadeCtx.lineWidth = 3;
         facadeCtx.strokeRect(shopX, shopY, shopW, shopH);
 
-        // Grandes ventanales con interior dorado cálido y arreglos florales
-        const winGap = 14;
+        // Guirnalda de focos cálidos bajo el letrero
+        for (let i = 0; i <= 16; i++) {
+          const u = i / 16;
+          const lx = shopX + u * shopW;
+          const ly = shopY + 8 + Math.sin(u * Math.PI) * 14;
+          const g = facadeCtx.createRadialGradient(lx, ly, 1, lx, ly, 14);
+          g.addColorStop(0, "rgba(255, 232, 140, 0.95)");
+          g.addColorStop(1, "rgba(255, 200, 70, 0)");
+          facadeCtx.fillStyle = g;
+          facadeCtx.beginPath();
+          facadeCtx.arc(lx, ly, 14, 0, Math.PI * 2);
+          facadeCtx.fill();
+        }
+
+        const gap = 14;
         const doorW = shopW * 0.24;
-        const sideWinW = (shopW - doorW - winGap * 4) / 2;
-        const winY = shopY + 26;
+        const winW = (shopW - doorW - gap * 4) / 2;
+        const winY = shopY + 28;
         const winH = shopH - 46;
 
-        [shopX + winGap, shopX + shopW - winGap - sideWinW].forEach((wx, idx) => {
+        // Dos grandes ventanales iluminados repletos de flores exuberantes
+        [shopX + gap, shopX + shopW - gap - winW].forEach((wx, side) => {
           const glow = facadeCtx.createLinearGradient(wx, winY, wx, winY + winH);
-          glow.addColorStop(0, "#3b2c12");
-          glow.addColorStop(0.55, "#5c421a");
+          glow.addColorStop(0, "#3f2e12");
+          glow.addColorStop(0.55, "#61461b");
           glow.addColorStop(1, "#241b0c");
           facadeCtx.fillStyle = glow;
-          facadeCtx.fillRect(wx, winY, sideWinW, winH);
+          facadeCtx.fillRect(wx, winY, winW, winH);
 
-          // Flores pixeladas dentro del ventanal
-          const ids = idx === 0 ? ["girasol", "rosa", "hortensia", "margarita"] : ["peonia", "lavanda", "gerbera", "tulipan"];
-          ids.forEach((fid, k) => {
-            const spr = flowerSprites[fid];
-            const fx = wx + (k % 2 === 0 ? sideWinW * 0.3 : sideWinW * 0.7);
-            const fy = winY + (k < 2 ? winH * 0.36 : winH * 0.72);
-            facadeCtx.drawImage(spr, fx - 28, fy - 28, 56, 56);
+          // Repisas de madera dentro del ventanal
+          [0.48, 0.86].forEach((rf) => {
+            facadeCtx.fillStyle = "#4d311c";
+            facadeCtx.fillRect(wx + 4, winY + winH * rf, winW - 8, 8);
           });
 
-          // Cuadrícula de ventana
-          facadeCtx.strokeStyle = "#12261e";
+          const ids = side === 0
+            ? ["girasoles", "rosas", "lavanda", "hortensias", "margaritas", "crisantemos"]
+            : ["peonias", "gerberas", "orquideas", "calas", "girasoles", "rosas"];
+          ids.forEach((fid, k) => {
+            const spr = miniSprites[fid];
+            const col = k % 3;
+            const row = Math.floor(k / 3);
+            const fx = wx + winW * (0.2 + col * 0.3);
+            const fy = winY + winH * (row === 0 ? 0.34 : 0.72);
+            const sz = Math.min(winW * 0.42, 84);
+            facadeCtx.drawImage(spr, fx - sz / 2, fy - sz / 2, sz, sz);
+          });
+
+          facadeCtx.strokeStyle = "#10241c";
           facadeCtx.lineWidth = 4;
-          facadeCtx.strokeRect(wx, winY, sideWinW, winH);
-          facadeCtx.beginPath();
-          facadeCtx.moveTo(wx + sideWinW / 2, winY);
-          facadeCtx.lineTo(wx + sideWinW / 2, winY + winH);
-          facadeCtx.moveTo(wx, winY + winH / 2);
-          facadeCtx.lineTo(wx + sideWinW, winY + winH / 2);
-          facadeCtx.stroke();
+          facadeCtx.strokeRect(wx, winY, winW, winH);
         });
 
-        // Puerta central con luz cálida
+        // Puerta central abierta con perspectiva cálida del pasillo
         const dx = cx - doorW / 2;
-        const doorGlow = facadeCtx.createRadialGradient(cx, winY + winH * 0.45, 10, cx, winY + winH * 0.5, doorW);
-        doorGlow.addColorStop(0, "#ffe49e");
-        doorGlow.addColorStop(0.6, "#8c5f24");
-        doorGlow.addColorStop(1, "#261a0c");
-        facadeCtx.fillStyle = doorGlow;
-        facadeCtx.fillRect(dx, winY, doorW, winH + 20);
-        facadeCtx.strokeStyle = "#162d24";
+        const dGlow = facadeCtx.createRadialGradient(cx, winY + winH * 0.48, 8, cx, winY + winH * 0.5, doorW);
+        dGlow.addColorStop(0, "#ffe59e");
+        dGlow.addColorStop(0.55, "#8b5d22");
+        dGlow.addColorStop(1, "#22160a");
+        facadeCtx.fillStyle = dGlow;
+        facadeCtx.fillRect(dx, winY, doorW, winH + 18);
+        facadeCtx.strokeStyle = "#142c22";
         facadeCtx.lineWidth = 5;
-        facadeCtx.strokeRect(dx, winY, doorW, winH + 20);
+        facadeCtx.strokeRect(dx, winY, doorW, winH + 18);
 
-        // Piso de adoquines oscuros
+        // Acera de adoquín oscuro
         const floorY = shopY + shopH;
-        facadeCtx.fillStyle = "#15191d";
+        facadeCtx.fillStyle = "#161a1e";
         facadeCtx.fillRect(0, floorY, w, h - floorY);
         facadeCtx.fillStyle = "rgba(255,255,255,0.05)";
-        for (let row = 0; row < 5; row++) {
-          const py = floorY + 8 + row * 24;
-          for (let col = 0; col < Math.ceil(w / 46) + 1; col++) {
-            const px = col * 46 + (row % 2) * 22;
-            facadeCtx.fillRect(px, py, 38, 16);
+        for (let r = 0; r < 5; r++) {
+          const py = floorY + 8 + r * 24;
+          for (let c = 0; c < Math.ceil(w / 46) + 1; c++) {
+            facadeCtx.fillRect(c * 46 + (r % 2) * 22, py, 38, 16);
           }
         }
 
-        // Macetas con flores a los lados de la entrada
-        const potPositions = [cx - shopW * 0.34, cx - shopW * 0.2, cx + shopW * 0.2, cx + shopW * 0.34];
-        const potFlowers = ["lavanda", "girasol", "rosa", "hortensia"];
-        potPositions.forEach((px, i) => {
+        // Macetas en la acera junto a la puerta
+        const pots = [cx - shopW * 0.34, cx - shopW * 0.2, cx + shopW * 0.2, cx + shopW * 0.34];
+        const potIds = ["lavanda", "girasoles", "rosas", "hortensias"];
+        pots.forEach((px, i) => {
           facadeCtx.fillStyle = "#7c4728";
-          facadeCtx.fillRect(px - 18, floorY - 12, 36, 26);
-          const spr = flowerSprites[potFlowers[i]];
-          facadeCtx.drawImage(spr, px - 28, floorY - 54, 56, 56);
+          facadeCtx.fillRect(px - 18, floorY - 10, 36, 24);
+          facadeCtx.drawImage(miniSprites[potIds[i]], px - 34, floorY - 62, 68, 68);
         });
 
-        // Luma la Foca Mágica sentada adorablemente en la entrada
-        const lumaScale = Math.min(1.05, w / 520);
-        drawLuma(facadeCtx, cx, floorY + 12, lumaScale, "happy", t);
+        // Luma la Foca Mágica sentada junto a la entrada
+        const lumaW = Math.min(138, w * 0.26);
+        const lumaH = lumaW * (240 / 256);
+        const bob = Math.sin(t * 2.4) * 3;
+        facadeCtx.drawImage(lumaSprites.happy, cx - lumaW / 2, floorY - lumaH * 0.65 + bob, lumaW, lumaH);
       }
 
       /* =========================================================================
-       * 8. ESCENA 2: PASILLO INTERIOR 2.5D/3D CAMINABLE
+       * 9. ESCENA 2: PASILLO INTERIOR 2.5D/3D CAMINABLE
        * ========================================================================= */
-      const shopCanvas = document.getElementById("shopCanvas");
-      const shopCtx = shopCanvas.getContext("2d");
+      const hallwayCanvas = document.getElementById("hallway-canvas");
+      const hallwayCtx = hallwayCanvas.getContext("2d");
 
-      function project3D(wx, wy, wz, w, h) {
+      function project(wx, wy, wz, w, h) {
         const dz = wz - state.camZ;
         if (dz < 3) return null;
-        const fov = Math.min(w, h) * 0.85;
-        const scale = fov / dz;
-        const sx = w * 0.5 + (wx - state.camYaw * dz * 0.45) * scale;
-        const sy = h * 0.52 + wy * scale;
-        return { x: sx, y: sy, s: scale, dz };
+        const fov = Math.min(w, h) * 0.86;
+        const s = fov / dz;
+        return {
+          x: w * 0.5 + (wx - state.camYaw * dz * 0.45) * s,
+          y: h * 0.52 + wy * s,
+          s,
+          dz
+        };
       }
 
-      function renderShop(t) {
-        const w = shopCanvas.width;
-        const h = shopCanvas.height;
-        shopHitTargets = [];
+      function renderHallway(t) {
+        const w = hallwayCanvas.width;
+        const h = hallwayCanvas.height;
+        hallwayHits = [];
 
-        // Suavizar cámara
-        state.camZ += (state.targetCamZ - state.camZ) * 0.12;
-        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.14;
+        state.camZ += (state.targetCamZ - state.camZ) * 0.13;
+        state.camYaw += (state.targetCamYaw - state.camYaw) * 0.15;
 
-        // Fondo de invernadero nocturno
-        const bg = shopCtx.createLinearGradient(0, 0, 0, h);
-        bg.addColorStop(0, "#06120d");
+        const bg = hallwayCtx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, "#05100c");
         bg.addColorStop(0.5, "#0d2219");
-        bg.addColorStop(1, "#12100d");
-        shopCtx.fillStyle = bg;
-        shopCtx.fillRect(0, 0, w, h);
+        bg.addColorStop(1, "#14110e");
+        hallwayCtx.fillStyle = bg;
+        hallwayCtx.fillRect(0, 0, w, h);
 
         const vpX = w * 0.5 - state.camYaw * w * 0.36;
         const vpY = h * 0.46;
 
-        // Piso de madera en perspectiva
-        const floorGrad = shopCtx.createLinearGradient(0, vpY, 0, h);
-        floorGrad.addColorStop(0, "#1d150e");
-        floorGrad.addColorStop(1, "#3b281a");
-        shopCtx.fillStyle = floorGrad;
-        shopCtx.beginPath();
-        shopCtx.moveTo(vpX - 80, vpY + 40);
-        shopCtx.lineTo(vpX + 80, vpY + 40);
-        shopCtx.lineTo(w + 180, h);
-        shopCtx.lineTo(-180, h);
-        shopCtx.closePath();
-        shopCtx.fill();
+        // Piso de tablones de madera
+        const fl = hallwayCtx.createLinearGradient(0, vpY, 0, h);
+        fl.addColorStop(0, "#1c130c");
+        fl.addColorStop(1, "#3e2a1b");
+        hallwayCtx.fillStyle = fl;
+        hallwayCtx.beginPath();
+        hallwayCtx.moveTo(vpX - 85, vpY + 42);
+        hallwayCtx.lineTo(vpX + 85, vpY + 42);
+        hallwayCtx.lineTo(w + 200, h);
+        hallwayCtx.lineTo(-200, h);
+        hallwayCtx.closePath();
+        hallwayCtx.fill();
 
-        // Tablones de madera del piso
-        shopCtx.strokeStyle = "rgba(0,0,0,0.35)";
-        shopCtx.lineWidth = 2;
-        for (let z = 12; z <= 135; z += 10) {
-          const pL = project3D(-14, 14, z, w, h);
-          const pR = project3D(14, 14, z, w, h);
+        hallwayCtx.strokeStyle = "rgba(0,0,0,0.34)";
+        hallwayCtx.lineWidth = 2;
+        for (let z = 12; z <= 148; z += 10) {
+          const pL = project(-15, 14, z, w, h);
+          const pR = project(15, 14, z, w, h);
           if (pL && pR) {
-            shopCtx.beginPath();
-            shopCtx.moveTo(pL.x, pL.y);
-            shopCtx.lineTo(pR.x, pR.y);
-            shopCtx.stroke();
+            hallwayCtx.beginPath();
+            hallwayCtx.moveTo(pL.x, pL.y);
+            hallwayCtx.lineTo(pR.x, pR.y);
+            hallwayCtx.stroke();
           }
         }
 
-        // Marcos blancos del invernadero y guirnaldas colgantes + fairy lights
-        for (let z = 130; z >= 14; z -= 14) {
-          const pTL = project3D(-22, -16, z, w, h);
-          const pTR = project3D(22, -16, z, w, h);
-          const pBL = project3D(-22, 14, z, w, h);
-          const pBR = project3D(22, 14, z, w, h);
-          if (!pTL || !pTR || !pBL || !pBR) continue;
-
-          shopCtx.strokeStyle = "rgba(220, 240, 232, 0.16)";
-          shopCtx.lineWidth = Math.max(1, pTL.s * 0.25);
-          shopCtx.beginPath();
-          shopCtx.moveTo(pBL.x, pBL.y);
-          shopCtx.lineTo(pTL.x, pTL.y);
-          shopCtx.lineTo(pTR.x, pTR.y);
-          shopCtx.lineTo(pBR.x, pBR.y);
-          shopCtx.stroke();
-
-          // Guirnaldas colgantes de flores y luces de hadas
-          const garlandCols = ["#ffe066", "#c084fc", "#f9a8d4", "#ffffff"];
-          const dots = 9;
+        // Guirnaldas colgantes de flores y focos cálidos desde el techo
+        const gCols = ["#ffe066", "#c084fc", "#f9a8d4", "#ffffff", "#7dd3fc"];
+        for (let z = 142; z >= 14; z -= 14) {
+          const pTL = project(-22, -16, z, w, h);
+          const pTR = project(22, -16, z, w, h);
+          if (!pTL || !pTR) continue;
+          const dots = 10;
           for (let d = 0; d <= dots; d++) {
             const u = d / dots;
             const gx = pTL.x + (pTR.x - pTL.x) * u;
-            const sag = Math.sin(u * Math.PI) * pTL.s * 3.8;
-            const gy = pTL.y + sag;
-            const sz = Math.max(2, pTL.s * 0.45);
-            const tw = 0.65 + 0.35 * Math.sin(t * 3 + z + d);
-            shopCtx.fillStyle = garlandCols[(d + z) % garlandCols.length];
-            shopCtx.globalAlpha = tw;
-            shopCtx.fillRect(gx - sz / 2, gy - sz / 2, sz, sz);
-            // Colgante vertical corto
+            const sway = Math.sin(t * 1.8 + z * 0.1 + d) * 3;
+            const gy = pTL.y + Math.sin(u * Math.PI) * pTL.s * 3.8;
+            const sz = Math.max(2.2, pTL.s * 0.45);
+            hallwayCtx.fillStyle = gCols[(d + z) % gCols.length];
+            hallwayCtx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 3 + d + z);
+            hallwayCtx.beginPath();
+            hallwayCtx.arc(gx + sway, gy, sz * 0.6, 0, Math.PI * 2);
+            hallwayCtx.fill();
             if (d % 2 === 0) {
-              shopCtx.fillRect(gx - sz / 3, gy + sz, sz * 0.7, sz * 2.2);
+              hallwayCtx.fillRect(gx + sway - sz * 0.25, gy + sz * 0.6, sz * 0.5, sz * 2.4);
             }
           }
-          shopCtx.globalAlpha = 1;
+          hallwayCtx.globalAlpha = 1;
         }
 
-        // Vitrina del fondo con 4 ramos prearmados (z = 128)
-        const backL = project3D(-15, 3, 128, w, h);
-        const backR = project3D(15, 13, 128, w, h);
-        if (backL && backR) {
-          const bw = backR.x - backL.x;
-          const bh = backR.y - backL.y;
-          shopCtx.fillStyle = "#3a2518";
-          shopCtx.fillRect(backL.x, backL.y, bw, bh);
-          shopCtx.strokeStyle = "#6e4a30";
-          shopCtx.lineWidth = 2;
-          shopCtx.strokeRect(backL.x, backL.y, bw, bh);
+        // Pared del fondo: 4 ramos prearmados exhibidos (z = 142)
+        const bL = project(-16, 2, 142, w, h);
+        const bR = project(16, 13, 142, w, h);
+        if (bL && bR) {
+          const bw = bR.x - bL.x;
+          const bh = bR.y - bL.y;
+          hallwayCtx.fillStyle = "#3b2517";
+          hallwayCtx.fillRect(bL.x, bL.y, bw, bh);
+          hallwayCtx.strokeStyle = "#704c31";
+          hallwayCtx.lineWidth = 2;
+          hallwayCtx.strokeRect(bL.x, bL.y, bw, bh);
 
           PRESET_BOUQUETS.forEach((pre, idx) => {
             const u = (idx + 0.5) / 4;
-            const px = backL.x + bw * u;
-            const py = backL.y - bh * 0.25;
-            const rSize = Math.max(24, bw * 0.16);
+            const px = bL.x + bw * u;
+            const py = bL.y - bh * 0.28;
+            const rSz = Math.max(26, bw * 0.16);
 
-            // Mini ramo en vitrina
-            pre.flowers.slice(0, 4).forEach((fid, k) => {
-              const spr = flowerSprites[fid];
-              const ox = (k % 2 === 0 ? -1 : 1) * rSize * 0.22;
-              const oy = (k < 2 ? -1 : 0.4) * rSize * 0.2;
-              shopCtx.drawImage(spr, px + ox - rSize * 0.4, py + oy - rSize * 0.4, rSize * 0.8, rSize * 0.8);
+            pre.items.slice(0, 4).forEach((fid, k) => {
+              const ox = (k % 2 === 0 ? -1 : 1) * rSz * 0.24;
+              const oy = (k < 2 ? -1 : 0.35) * rSz * 0.22;
+              hallwayCtx.drawImage(miniSprites[fid], px + ox - rSz * 0.45, py + oy - rSz * 0.45, rSz * 0.9, rSz * 0.9);
             });
 
-            // Cartelito crema
-            const lblW = Math.max(46, bw * 0.22);
-            shopCtx.fillStyle = "#fff7e6";
-            shopCtx.fillRect(px - lblW / 2, backL.y + bh * 0.22, lblW, Math.max(14, bh * 0.34));
-            shopCtx.fillStyle = "#2b2118";
-            shopCtx.font = `700 ${Math.max(8, Math.floor(bh * 0.2))}px Quicksand, sans-serif`;
-            shopCtx.textAlign = "center";
-            shopCtx.textBaseline = "middle";
-            shopCtx.fillText(pre.name, px, backL.y + bh * 0.39);
+            const lblW = Math.max(48, bw * 0.23);
+            hallwayCtx.fillStyle = "#fff8eb";
+            hallwayCtx.fillRect(px - lblW / 2, bL.y + bh * 0.24, lblW, Math.max(15, bh * 0.36));
+            hallwayCtx.fillStyle = "#2b1d12";
+            hallwayCtx.font = `700 ${Math.max(8, Math.floor(bh * 0.2))}px Quicksand, sans-serif`;
+            hallwayCtx.textAlign = "center";
+            hallwayCtx.textBaseline = "middle";
+            hallwayCtx.fillText(pre.name, px, bL.y + bh * 0.42);
 
-            shopHitTargets.push({
+            hallwayHits.push({
               type: "preset",
               preset: pre,
               x: px - lblW / 2,
-              y: py - rSize * 0.6,
+              y: py - rSz * 0.7,
               w: lblW,
-              h: rSize * 1.4 + bh * 0.5
+              h: rSz * 1.5 + bh * 0.55
             });
           });
         }
 
-        // Estantes de madera tejida (de atrás hacia adelante para oclusión correcta)
-        const shelfZ = [26, 46, 66, 86, 106];
-        for (let slot = 4; slot >= 0; slot--) {
+        // Estantes de madera tejida (6 filas izquierda/derecha, de atrás hacia adelante)
+        const shelfZ = [26, 46, 66, 86, 106, 126];
+        for (let slot = 5; slot >= 0; slot--) {
           const z = shelfZ[slot];
 
-          // Dibujar a Luma asomándose cerca de Margaritas/Girasoles (slot 2, lado izquierdo)
+          // Luma asomándose tras la caja de Girasoles (slot 2, izquierda)
           if (slot === 2) {
-            const pLuma = project3D(-11.5, 4.5, z - 4, w, h);
-            if (pLuma && pLuma.s > 2.5) {
-              const lScale = clamp(pLuma.s * 0.042, 0.22, 0.88);
-              drawLuma(shopCtx, pLuma.x, pLuma.y, lScale, state.blessing ? "happy" : "ask", t);
-              shopHitTargets.push({
+            const pL = project(-12.2, 2.2, z - 2, w, h);
+            if (pL && pL.s > 2.2) {
+              const lw = pL.s * 7.8;
+              const lh = lw * (240 / 256);
+              const mood = state.stardustUnlocked ? "starry" : "grumpy";
+              hallwayCtx.drawImage(lumaSprites[mood], pL.x - lw / 2, pL.y - lh / 2 + Math.sin(t * 2.5) * 2, lw, lh);
+              hallwayHits.push({
                 type: "luma",
-                x: pLuma.x - 55 * lScale,
-                y: pLuma.y - 75 * lScale,
-                w: 110 * lScale,
-                h: 130 * lScale
+                x: pL.x - lw * 0.48,
+                y: pL.y - lh * 0.48,
+                w: lw * 0.96,
+                h: lh * 0.96
               });
             }
           }
 
           [-1, 1].forEach((side) => {
-            const flower = FLOWERS.find((f) => f.side === side && f.slot === slot);
-            if (!flower) return;
-
-            const wx = side * 14.5;
-            const p = project3D(wx, 7.5, z, w, h);
+            const item = CATALOG.find((c) => c.side === side && c.slot === slot);
+            if (!item) return;
+            const p = project(side * 14.8, 7.6, z, w, h);
             if (!p) return;
 
-            const crateW = p.s * 11.5;
-            const crateH = p.s * 6.8;
-            const cx = p.x;
-            const cy = p.y;
+            const cw = p.s * 11.4;
+            const ch = p.s * 6.8;
+            const fSz = p.s * 5.6;
 
-            // Flores rebosando arriba del estante
-            const spr = flowerSprites[flower.id];
-            const fSize = p.s * 5.2;
+            // Flores frondosas sobresaliendo de la caja
             for (let k = -1; k <= 1; k++) {
               const bob = Math.sin(t * 2.2 + k + slot) * 2;
-              shopCtx.drawImage(spr, cx + k * fSize * 0.55 - fSize / 2, cy - crateH * 0.85 - fSize * 0.55 + bob, fSize, fSize);
+              hallwayCtx.drawImage(miniSprites[item.id], p.x + k * fSz * 0.52 - fSz / 2, p.y - ch * 0.85 - fSz * 0.52 + bob, fSz, fSz);
             }
 
-            // Caja de madera tejida
-            shopCtx.fillStyle = "#5c3d24";
-            shopCtx.fillRect(cx - crateW / 2, cy - crateH / 2, crateW, crateH);
-            shopCtx.strokeStyle = "#8c6239";
-            shopCtx.lineWidth = Math.max(1, p.s * 0.14);
+            // Cajón de madera tejida
+            hallwayCtx.fillStyle = "#5c3d24";
+            hallwayCtx.fillRect(p.x - cw / 2, p.y - ch / 2, cw, ch);
+            hallwayCtx.strokeStyle = "#8c6239";
+            hallwayCtx.lineWidth = Math.max(1, p.s * 0.14);
             for (let row = 0; row < 3; row++) {
-              const ry = cy - crateH / 2 + (row + 0.5) * (crateH / 3);
-              shopCtx.beginPath();
-              shopCtx.moveTo(cx - crateW / 2, ry);
-              shopCtx.lineTo(cx + crateW / 2, ry);
-              shopCtx.stroke();
+              const ry = p.y - ch / 2 + (row + 0.5) * (ch / 3);
+              hallwayCtx.beginPath();
+              hallwayCtx.moveTo(p.x - cw / 2, ry);
+              hallwayCtx.lineTo(p.x + cw / 2, ry);
+              hallwayCtx.stroke();
             }
 
-            // Cartelito crema con el nombre de la flor
-            const tagW = crateW * 0.72;
-            const tagH = Math.max(13, crateH * 0.36);
-            shopCtx.fillStyle = "#fff8eb";
-            shopCtx.fillRect(cx - tagW / 2, cy - tagH / 2, tagW, tagH);
-            shopCtx.strokeStyle = "#b08968";
-            shopCtx.strokeRect(cx - tagW / 2, cy - tagH / 2, tagW, tagH);
+            // Letrerito crema
+            const tw = cw * 0.74;
+            const th = Math.max(13, ch * 0.38);
+            hallwayCtx.fillStyle = "#fff8eb";
+            hallwayCtx.fillRect(p.x - tw / 2, p.y - th / 2, tw, th);
+            hallwayCtx.strokeStyle = "#b08968";
+            hallwayCtx.strokeRect(p.x - tw / 2, p.y - th / 2, tw, th);
 
-            shopCtx.fillStyle = "#2b1d12";
-            shopCtx.font = `700 ${Math.max(8, Math.floor(tagH * 0.52))}px Quicksand, sans-serif`;
-            shopCtx.textAlign = "center";
-            shopCtx.textBaseline = "middle";
-            shopCtx.fillText(flower.name, cx, cy);
+            hallwayCtx.fillStyle = "#2b1d12";
+            hallwayCtx.font = `700 ${Math.max(8, Math.floor(th * 0.52))}px Quicksand, sans-serif`;
+            hallwayCtx.textAlign = "center";
+            hallwayCtx.textBaseline = "middle";
+            hallwayCtx.fillText(item.name, p.x, p.y);
 
-            shopHitTargets.push({
-              type: "flower",
-              flower,
-              x: cx - crateW / 2,
-              y: cy - crateH * 1.4,
-              w: crateW,
-              h: crateH * 1.9
+            hallwayHits.push({
+              type: "item",
+              item,
+              x: p.x - cw / 2,
+              y: p.y - ch * 1.45,
+              w: cw,
+              h: ch * 1.95
             });
           });
         }
 
         // Flores volando hacia la canasta
-        for (let i = flyingFlowers.length - 1; i >= 0; i--) {
-          const ff = flyingFlowers[i];
-          ff.p += 0.045;
-          if (ff.p >= 1) {
-            flyingFlowers.splice(i, 1);
+        for (let i = flyingToBasket.length - 1; i >= 0; i--) {
+          const f = flyingToBasket[i];
+          f.p += 0.05;
+          if (f.p >= 1) {
+            flyingToBasket.splice(i, 1);
             continue;
           }
-          const u = ff.p;
-          const x = ff.x0 + (w * 0.5 - ff.x0) * u;
-          const y = ff.y0 + (h - 56 - ff.y0) * u - Math.sin(u * Math.PI) * 110;
-          const spr = flowerSprites[ff.id];
-          const sz = 54 * (1 - u * 0.35);
-          shopCtx.drawImage(spr, x - sz / 2, y - sz / 2, sz, sz);
+          const u = f.p;
+          const x = f.x0 + (w * 0.5 - f.x0) * u;
+          const y = f.y0 + (h - 56 - f.y0) * u - Math.sin(u * Math.PI) * 110;
+          const sz = 62 * (1 - u * 0.35);
+          hallwayCtx.drawImage(miniSprites[f.id], x - sz / 2, y - sz / 2, sz, sz);
         }
 
-        // "Tu canasta" tejida en pixel-mosaico abajo al centro
-        drawBasketHUD(shopCtx, w * 0.5, h - 42);
+        // Canasta tejida en arte de cuentas abajo al centro
+        drawHallwayBasket(hallwayCtx, w * 0.5, h - 46);
       }
 
-      function drawBasketHUD(ctx, cx, cy) {
+      function drawHallwayBasket(ctx, cx, cy) {
         ctx.save();
-        // Asa de la canasta
         ctx.strokeStyle = "#b88a55";
         ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.arc(cx, cy - 8, 42, Math.PI, 0);
+        ctx.arc(cx, cy - 10, 42, Math.PI, 0);
         ctx.stroke();
 
-        // Flores asomándose dentro de la canasta
         const preview = state.basket.slice(-7);
-        preview.forEach((fid, idx) => {
-          const spr = flowerSprites[fid];
-          const ox = (idx - (preview.length - 1) / 2) * 14;
-          const oy = -26 - (idx % 2) * 5;
-          ctx.drawImage(spr, cx + ox - 18, cy + oy - 18, 36, 36);
+        preview.forEach((fid, i) => {
+          const ox = (i - (preview.length - 1) / 2) * 14;
+          const oy = -26 - (i % 2) * 5;
+          ctx.drawImage(miniSprites[fid], cx + ox - 20, cy + oy - 20, 40, 40);
         });
 
-        // Cuerpo tejido de la canasta
-        for (let y = -12; y <= 24; y += 6) {
-          const halfW = 46 - (y + 12) * 0.35;
-          for (let x = -halfW; x <= halfW; x += 6) {
-            const col = ((Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 0) ? "#c89b62" : "#9c6f3e";
-            drawBead(ctx, cx + x, cy + y, 5.8, col, false);
+        for (let y = -10; y <= 24; y += 6) {
+          const hw = 46 - (y + 10) * 0.35;
+          for (let x = -hw; x <= hw; x += 6) {
+            ctx.fillStyle = ((Math.floor(x / 6) + Math.floor(y / 6)) % 2 === 0) ? "#c89b62" : "#9c6f3e";
+            ctx.beginPath();
+            ctx.arc(cx + x, cy + y, 2.7, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
         ctx.restore();
       }
 
-      /* =========================================================================
-       * 9. INTERACCIÓN EN EL PASILLO (ARRASTRAR, CAMINAR, TOCAR FLORES / LUMA)
-       * ========================================================================= */
-      let isDraggingShop = false;
-      let dragStartX = 0;
-      let dragMoved = false;
-
-      shopCanvas.addEventListener("pointerdown", (e) => {
-        isDraggingShop = true;
-        dragStartX = e.clientX;
-        dragMoved = false;
+      // Controles del pasillo
+      let isDrag = false, dragX = 0, didMove = false;
+      hallwayCanvas.addEventListener("pointerdown", (e) => {
+        isDrag = true;
+        dragX = e.clientX;
+        didMove = false;
       });
-
       window.addEventListener("pointermove", (e) => {
-        if (!isDraggingShop || state.scene !== "shop") return;
-        const dx = e.clientX - dragStartX;
-        if (Math.abs(dx) > 5) dragMoved = true;
+        if (!isDrag || state.scene !== "hallway") return;
+        const dx = e.clientX - dragX;
+        if (Math.abs(dx) > 5) didMove = true;
         state.targetCamYaw = clamp(state.targetCamYaw - dx * 0.0028, -0.65, 0.65);
-        dragStartX = e.clientX;
+        dragX = e.clientX;
       });
+      window.addEventListener("pointerup", () => { isDrag = false; });
 
-      window.addEventListener("pointerup", () => {
-        isDraggingShop = false;
-      });
-
-      shopCanvas.addEventListener("wheel", (e) => {
-        if (state.scene !== "shop") return;
+      hallwayCanvas.addEventListener("wheel", (e) => {
+        if (state.scene !== "hallway") return;
         e.preventDefault();
-        state.targetCamZ = clamp(state.targetCamZ + (e.deltaY > 0 ? 7 : -7), 4, 96);
+        state.targetCamZ = clamp(state.targetCamZ + (e.deltaY > 0 ? 7 : -7), 4, 110);
       }, { passive: false });
 
       window.addEventListener("keydown", (e) => {
-        if (state.scene !== "shop") return;
-        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
-          state.targetCamZ = clamp(state.targetCamZ + 8, 4, 96);
-        } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
-          state.targetCamZ = clamp(state.targetCamZ - 8, 4, 96);
-        } else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") {
-          state.targetCamYaw = clamp(state.targetCamYaw - 0.14, -0.65, 0.65);
-        } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") {
-          state.targetCamYaw = clamp(state.targetCamYaw + 0.14, -0.65, 0.65);
-        }
+        if (state.scene !== "hallway") return;
+        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") state.targetCamZ = clamp(state.targetCamZ + 9, 4, 110);
+        else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") state.targetCamZ = clamp(state.targetCamZ - 9, 4, 110);
+        else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") state.targetCamYaw = clamp(state.targetCamYaw - 0.14, -0.65, 0.65);
+        else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") state.targetCamYaw = clamp(state.targetCamYaw + 0.14, -0.65, 0.65);
       });
 
-      document.getElementById("btnWalkFwd").addEventListener("click", () => {
-        state.targetCamZ = clamp(state.targetCamZ + 14, 4, 96);
+      document.getElementById("btn-walk-fwd").addEventListener("click", () => {
+        state.targetCamZ = clamp(state.targetCamZ + 16, 4, 110);
       });
-      document.getElementById("btnWalkBack").addEventListener("click", () => {
-        state.targetCamZ = clamp(state.targetCamZ - 14, 4, 96);
+      document.getElementById("btn-walk-back").addEventListener("click", () => {
+        state.targetCamZ = clamp(state.targetCamZ - 16, 4, 110);
       });
 
-      shopCanvas.addEventListener("click", (e) => {
-        if (dragMoved || state.scene !== "shop") return;
-        const rect = shopCanvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (shopCanvas.width / rect.width);
-        const y = (e.clientY - rect.top) * (shopCanvas.height / rect.height);
+      hallwayCanvas.addEventListener("click", (e) => {
+        if (didMove || state.scene !== "hallway") return;
+        const rect = hallwayCanvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (hallwayCanvas.width / rect.width);
+        const y = (e.clientY - rect.top) * (hallwayCanvas.height / rect.height);
 
-        // Buscar desde el frente hacia atrás
-        for (let i = shopHitTargets.length - 1; i >= 0; i--) {
-          const hit = shopHitTargets[i];
+        for (let i = hallwayHits.length - 1; i >= 0; i--) {
+          const hit = hallwayHits[i];
           if (x >= hit.x && x <= hit.x + hit.w && y >= hit.y && y <= hit.y + hit.h) {
             if (hit.type === "luma") {
-              openLumaModal();
+              openLumaScene();
               return;
             }
-            if (hit.type === "flower") {
+            if (hit.type === "item") {
               if (state.basket.length >= 24) {
-                showToast("Tu canasta ya está llenita (24 flores) 🌸");
+                showToast("Tu canasta ya tiene 24 flores 🌸");
                 return;
               }
-              state.basket.push(hit.flower.id);
-              flyingFlowers.push({ id: hit.flower.id, x0: x, y0: y, p: 0 });
-              sfxPop();
-              updateBasketUI();
-              showToast(`+1 ${hit.flower.name}`);
+              state.basket.push(hit.item.id);
+              flyingToBasket.push({ id: hit.item.id, x0: x, y0: y, p: 0 });
+              sfxPick();
+              updateBasketHUD();
+              showToast(`+1 ${hit.item.name}`);
               return;
             }
             if (hit.type === "preset") {
-              state.basket = [...hit.preset.flowers];
-              sfxMagicFeed();
-              updateBasketUI();
-              showToast(`Cargado ramo "${hit.preset.name}" ✨`);
+              state.basket = [...hit.preset.items];
+              sfxFeed();
+              updateBasketHUD();
+              buildStudioUI();
+              switchScene("studio");
+              showToast(`Cargado "${hit.preset.name}" ✨`);
               return;
             }
           }
@@ -2135,204 +2265,224 @@
       });
 
       /* =========================================================================
-       * 10. ESCENA 3: MODAL DE LUMA LA FOCA MÁGICA
+       * 10. ESCENA 3: ENCUENTRO INTERACTIVO CON LUMA
        * ========================================================================= */
-      const lumaOverlay = document.getElementById("lumaOverlay");
-      const lumaCanvas = document.getElementById("lumaCanvas");
-      const lumaCtx = lumaCanvas.getContext("2d");
-      const lumaText = document.getElementById("lumaText");
-      const lumaActions = document.getElementById("lumaActions");
-      const snackCard = document.getElementById("snackCard");
-      const snackCount = document.getElementById("snackCount");
-      const snackIconCtx = document.getElementById("snackIconCanvas").getContext("2d");
+      const lumaSceneCanvas = document.getElementById("luma-scene-canvas");
+      const lumaSceneCtx = lumaSceneCanvas.getContext("2d");
+      const lumaDialogText = document.getElementById("luma-dialog-text");
+      const lumaDialogBtns = document.getElementById("luma-dialog-btns");
+      const snackCounter = document.getElementById("snack-counter");
+      const btnFeedPack = document.getElementById("btn-feed-pack");
 
-      drawSnackFish(snackIconCtx, 38, 26, 1.15);
-
-      function openLumaModal() {
-        lumaOverlay.classList.add("open");
-        sfxPop();
-        updateLumaDialog();
+      function setLumaDialogue(text) {
+        state.lumaTypeText = text;
+        state.lumaTypeShown = 0;
+        lumaDialogText.textContent = "";
       }
 
-      function updateLumaDialog() {
-        if (state.lumaState === "ask") {
-          lumaText.textContent = "Si no me das pescaditos estelares, ¡encantaré todas las flores para que floten al techo! ¿Trato?";
-          lumaActions.style.display = "flex";
-          snackCard.classList.remove("show");
-        } else if (state.lumaState === "pout") {
-          lumaText.textContent = "¡Hmph! Mis hechizos de foca son muy serios... ¿segur@ que no quieres hacer trato?";
-          lumaActions.style.display = "flex";
-          snackCard.classList.remove("show");
-        } else if (state.lumaState === "deal") {
-          lumaText.textContent = "¡Trato hecho! Toca el Pescadito Estelar o a mí para dármelo 🐟✨";
-          lumaActions.style.display = "none";
-          snackCard.classList.add("show");
-        } else if (state.lumaState === "happy") {
-          lumaText.textContent = state.snacksLeft > 0
-            ? "¡Ñam, qué rico! ✨ Tu ramo ahora tiene la Bendición Mágica de Luma."
-            : "¡Me comí todos los pescaditos! Tu ramo brillará con polvo estelar 🦭💫";
-          lumaActions.style.display = "none";
-          snackCard.classList.add("show");
+      function openLumaScene() {
+        switchScene("luma");
+        sfxPick();
+        if (state.lumaStage === 0) {
+          setLumaDialogue("Si no me das pescaditos mágicos, ¡voy a hechizar toda la floristería!");
+          lumaDialogBtns.style.display = "flex";
+          btnFeedPack.style.display = "none";
+        } else if (state.lumaStage === 3) {
+          setLumaDialogue("¡Trato hecho! ✨ En el fondo solo quería mimos. Tu ramo ahora tiene la Bendición Estelar de Luma.");
+          lumaDialogBtns.style.display = "none";
+          btnFeedPack.style.display = "flex";
+        } else {
+          setLumaDialogue("¡Toca los Pescaditos Estelares para alimentarme! 🐟✨");
+          lumaDialogBtns.style.display = "none";
+          btnFeedPack.style.display = "flex";
         }
-        snackCount.textContent = `×${state.snacksLeft}`;
+        snackCounter.textContent = `×${state.snacksLeft}`;
       }
 
-      document.getElementById("btnLumaAccept").addEventListener("click", () => {
-        state.lumaState = "deal";
-        sfxPop();
-        updateLumaDialog();
+      document.getElementById("btn-luma-accept").addEventListener("click", () => {
+        state.lumaStage = 2;
+        lumaDialogBtns.style.display = "none";
+        btnFeedPack.style.display = "flex";
+        setLumaDialogue("¡Siii! Dame mis 4 Pescaditos Estelares tocando el paquete o a mí 🐟✨");
+        sfxPick();
       });
 
-      document.getElementById("btnLumaThink").addEventListener("click", () => {
-        state.lumaState = "pout";
-        sfxPop();
-        updateLumaDialog();
+      document.getElementById("btn-luma-think").addEventListener("click", () => {
+        state.lumaStage = 1;
+        setLumaDialogue("Mmm... creo que voy a empezar por las margaritas... ¿segur@ que no aceptas?");
+        sfxPick();
       });
 
       function feedLuma() {
-        if (state.lumaState !== "deal" && state.lumaState !== "happy") return;
+        if (state.lumaStage < 2) return;
         if (state.snacksLeft <= 0) {
-          showToast("¡Luma ya está súper feliz y llenita! 🦭✨");
+          state.lumaBounce = 1;
+          sfxFeed();
           return;
         }
         state.snacksLeft--;
-        state.lumaState = "happy";
-        state.lumaHappyTimer = 3.0;
-        state.blessing = true;
-        state.flyingFish = { p: 0 };
-        sfxMagicFeed();
-        updateBasketUI();
-        updateLumaDialog();
+        snackCounter.textContent = `×${state.snacksLeft}`;
+        state.lumaBounce = 1;
+        sfxFeed();
 
         for (let i = 0; i < 18; i++) {
           const a = Math.random() * Math.PI * 2;
-          const sp = 1.5 + Math.random() * 3.5;
           state.lumaParticles.push({
-            x: 140,
-            y: 125,
-            vx: Math.cos(a) * sp,
-            vy: Math.sin(a) * sp - 1.5,
-            col: i % 2 === 0 ? "#ffe484" : "#ff7eb6",
-            life: 1
+            x: lumaSceneCanvas.width * 0.5,
+            y: lumaSceneCanvas.height * 0.56,
+            vx: Math.cos(a) * (2 + Math.random() * 4),
+            vy: Math.sin(a) * (2 + Math.random() * 4) - 2,
+            life: 1,
+            col: i % 2 === 0 ? "#ffe07d" : "#ff7eb6"
           });
+        }
+
+        if (state.snacksLeft === 3) setLumaDialogue("¡Ñam! Oye... están muy ricos... dame otro 🐟");
+        else if (state.snacksLeft === 2) setLumaDialogue("¡Qué delicia! Ya casi se me pasa el enojo ✨");
+        else if (state.snacksLeft === 1) setLumaDialogue("¡Uno más y prometo portarme como una foquita buena!");
+        else {
+          state.lumaStage = 3;
+          state.stardustUnlocked = true;
+          state.stardust = true;
+          updateBasketHUD();
+          setLumaDialogue("¡Trato hecho! ✨ En el fondo solo quería mimos. Has desbloqueado el Polvo Estelar de Luma.");
         }
       }
 
-      snackCard.addEventListener("click", feedLuma);
-      lumaCanvas.addEventListener("click", feedLuma);
-      document.getElementById("btnCloseLuma").addEventListener("click", () => {
-        lumaOverlay.classList.remove("open");
+      btnFeedPack.addEventListener("click", feedLuma);
+      document.getElementById("luma-tap-area").addEventListener("click", feedLuma);
+      document.getElementById("btn-luma-back").addEventListener("click", () => {
+        sfxPick();
+        switchScene("hallway");
       });
 
-      function renderLumaModal(t) {
-        if (!lumaOverlay.classList.contains("open")) return;
-        lumaCtx.clearRect(0, 0, lumaCanvas.width, lumaCanvas.height);
+      function renderLumaScene(t, dt) {
+        const w = lumaSceneCanvas.width;
+        const h = lumaSceneCanvas.height;
 
-        const mood = state.lumaHappyTimer > 0 ? "happy" : state.lumaState === "pout" ? "pout" : state.lumaState === "deal" ? "happy" : "ask";
-        drawLuma(lumaCtx, 140, 148, 1.35, mood, t);
+        // Fondo del pasillo desenfocado
+        const bg = lumaSceneCtx.createRadialGradient(w * 0.5, h * 0.5, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.7);
+        bg.addColorStop(0, "#173326");
+        bg.addColorStop(1, "#06100c");
+        lumaSceneCtx.fillStyle = bg;
+        lumaSceneCtx.fillRect(0, 0, w, h);
 
-        if (state.flyingFish) {
-          state.flyingFish.p += 0.06;
-          if (state.flyingFish.p >= 1) {
-            state.flyingFish = null;
-          } else {
-            const u = state.flyingFish.p;
-            const fx = 24 + (140 - 24) * u;
-            const fy = 150 - Math.sin(u * Math.PI) * 55;
-            drawSnackFish(lumaCtx, fx, fy, 1 - u * 0.4);
-          }
+        // Efecto máquina de escribir
+        if (state.lumaTypeShown < state.lumaTypeText.length) {
+          state.lumaTypeTimer += dt * 48;
+          state.lumaTypeShown = Math.min(state.lumaTypeText.length, Math.floor(state.lumaTypeTimer));
+          lumaDialogText.textContent = state.lumaTypeText.slice(0, state.lumaTypeShown);
         }
+
+        if (state.lumaBounce > 0) state.lumaBounce = Math.max(0, state.lumaBounce - dt * 3.5);
+
+        const mood = state.snacksLeft === 0 ? "starry"
+          : state.snacksLeft <= 2 ? "happy"
+          : state.snacksLeft === 3 ? "curious"
+          : "grumpy";
+
+        const sz = Math.min(w * 0.52, h * 0.44, 300);
+        const lh = sz * (240 / 256);
+        const by = h * 0.56 - state.lumaBounce * 20 + Math.sin(t * 2.5) * 4;
+        lumaSceneCtx.drawImage(lumaSprites[mood], w * 0.5 - sz / 2, by - lh / 2, sz, lh);
 
         for (let i = state.lumaParticles.length - 1; i >= 0; i--) {
           const p = state.lumaParticles[i];
           p.x += p.vx;
           p.y += p.vy;
-          p.life -= 0.02;
+          p.life -= dt * 1.4;
           if (p.life <= 0) {
             state.lumaParticles.splice(i, 1);
             continue;
           }
-          lumaCtx.globalAlpha = p.life;
-          drawBead(lumaCtx, p.x, p.y, 5.5, p.col, true);
+          lumaSceneCtx.globalAlpha = p.life;
+          lumaSceneCtx.fillStyle = p.col;
+          lumaSceneCtx.beginPath();
+          lumaSceneCtx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          lumaSceneCtx.fill();
         }
-        lumaCtx.globalAlpha = 1;
+        lumaSceneCtx.globalAlpha = 1;
       }
 
       /* =========================================================================
        * 11. ESCENA 4: ESTUDIO "ARMAR RAMO"
        * ========================================================================= */
-      const studioCanvas = document.getElementById("studioCanvas");
+      const studioCanvas = document.getElementById("studio-canvas");
       const studioCtx = studioCanvas.getContext("2d");
-      const emptyBouquetMsg = document.getElementById("emptyBouquetMsg");
-      const dedicationInput = document.getElementById("dedicationInput");
+      const studioEmpty = document.getElementById("studio-empty");
+      const studioNoteInput = document.getElementById("studio-note-input");
+      const btnToggleStardust = document.getElementById("btn-toggle-stardust");
 
       function buildStudioUI() {
-        // Papeles
-        const paperGrid = document.getElementById("paperGrid");
-        paperGrid.innerHTML = PAPERS.map((p) => `
-          <button type="button" class="swatch-item ${state.paper === p.id ? "active" : ""}" data-paper="${p.id}">
-            <span class="swatch-dot" style="background:${p.swatch};"></span>
-            <span>${p.name}</span>
-          </button>
-        `).join("");
-        paperGrid.querySelectorAll(".swatch-item").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.paper = btn.dataset.paper;
-            sfxPop();
-            buildStudioUI();
-          });
-        });
-
-        // Cintas
-        const ribbonGrid = document.getElementById("ribbonGrid");
-        ribbonGrid.innerHTML = RIBBONS.map((r) => `
-          <button type="button" class="swatch-item ${state.ribbon === r.id ? "active" : ""}" data-ribbon="${r.id}">
-            <span class="swatch-dot" style="background:${r.color};"></span>
+        // Cintas (carretes)
+        const rShelf = document.getElementById("ribbon-shelf");
+        rShelf.innerHTML = RIBBONS.map((r) => `
+          <button type="button" class="shelf-item ${state.ribbon === r.id ? "active" : ""}" data-ribbon="${r.id}">
+            <span class="spool-icon" style="background:${r.main};"></span>
             <span>${r.name}</span>
           </button>
         `).join("");
-        ribbonGrid.querySelectorAll(".swatch-item").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.ribbon = btn.dataset.ribbon;
-            sfxPop();
+        rShelf.querySelectorAll(".shelf-item").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.ribbon = b.dataset.ribbon;
+            sfxPick();
             buildStudioUI();
           });
         });
 
-        // Flores
+        // Papeles (rollos)
+        const pShelf = document.getElementById("paper-shelf");
+        pShelf.innerHTML = PAPERS.map((p) => `
+          <button type="button" class="shelf-item ${state.paper === p.id ? "active" : ""}" data-paper="${p.id}">
+            <span class="roll-icon" style="background-color:${p.swatch};"></span>
+            <span>${p.name}</span>
+          </button>
+        `).join("");
+        pShelf.querySelectorAll(".shelf-item").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.paper = b.dataset.paper;
+            sfxPick();
+            buildStudioUI();
+          });
+        });
+
+        // Flores & Magia
         const counts = {};
         state.basket.forEach((id) => (counts[id] = (counts[id] || 0) + 1));
-        document.getElementById("studioFlowerTotal").textContent = `${state.basket.length} flores en el ramo`;
-        emptyBouquetMsg.classList.toggle("show", state.basket.length === 0);
+        document.getElementById("studio-flower-count").textContent = `${state.basket.length} elementos en el ramo`;
+        studioEmpty.classList.toggle("show", state.basket.length === 0);
 
-        const picker = document.getElementById("flowerPickerGrid");
-        picker.innerHTML = FLOWERS.map((f) => `
-          <div class="flower-chip">
-            <span>${f.name}</span>
-            <div class="flower-chip-btns">
-              <button type="button" class="mini-round" data-act="sub" data-id="${f.id}">−</button>
-              <span style="min-width:16px;text-align:center;">${counts[f.id] || 0}</span>
-              <button type="button" class="mini-round" data-act="add" data-id="${f.id}">+</button>
+        btnToggleStardust.textContent = state.stardust ? "Activado ✨" : "Inactivo";
+        btnToggleStardust.style.borderColor = state.stardust ? "#ffe07d" : "";
+
+        const fList = document.getElementById("studio-flower-list");
+        fList.innerHTML = CATALOG.map((c) => `
+          <div class="flower-row">
+            <span>${c.name}</span>
+            <div class="flower-row-btns">
+              <button type="button" class="mini-btn" data-act="sub" data-id="${c.id}">−</button>
+              <span style="min-width:16px;text-align:center;">${counts[c.id] || 0}</span>
+              <button type="button" class="mini-btn" data-act="add" data-id="${c.id}">+</button>
             </div>
           </div>
         `).join("");
 
-        picker.querySelectorAll(".mini-round").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.dataset.id;
-            if (btn.dataset.act === "add") {
+        fList.querySelectorAll(".mini-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            const id = b.dataset.id;
+            if (b.dataset.act === "add") {
               if (state.basket.length < 24) {
                 state.basket.push(id);
-                sfxPop();
+                sfxPick();
               }
             } else {
               const idx = state.basket.lastIndexOf(id);
               if (idx >= 0) {
                 state.basket.splice(idx, 1);
-                sfxPop();
+                sfxPick();
               }
             }
-            updateBasketUI();
+            updateBasketHUD();
             buildStudioUI();
           });
         });
@@ -2343,24 +2493,30 @@
           document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
           document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
           btn.classList.add("active");
-          document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+          document.getElementById(`pane-${btn.dataset.tab}`).classList.add("active");
         });
       });
 
-      dedicationInput.addEventListener("input", () => {
-        state.dedication = dedicationInput.value;
-      });
-
-      document.getElementById("btnShuffleBouquet").addEventListener("click", () => {
-        state.shuffleSeed = Math.floor(Math.random() * 9999);
-        sfxPop();
-      });
-
-      document.getElementById("btnQuickMix").addEventListener("click", () => {
-        state.basket = ["girasol", "rosa", "peonia", "lavanda", "margarita", "hortensia"];
-        sfxMagicFeed();
-        updateBasketUI();
+      btnToggleStardust.addEventListener("click", () => {
+        state.stardust = !state.stardust;
+        sfxPick();
         buildStudioUI();
+      });
+
+      document.getElementById("btn-studio-shuffle").addEventListener("click", () => {
+        state.seed = Math.floor(Math.random() * 9999);
+        sfxPick();
+      });
+
+      document.getElementById("btn-studio-suggest").addEventListener("click", () => {
+        state.basket = [...PRESET_BOUQUETS[0].items];
+        sfxFeed();
+        updateBasketHUD();
+        buildStudioUI();
+      });
+
+      studioNoteInput.addEventListener("input", () => {
+        state.note = studioNoteInput.value;
       });
 
       function renderStudio(t) {
@@ -2368,197 +2524,102 @@
         const h = studioCanvas.height;
         studioCtx.clearRect(0, 0, w, h);
 
-        // Focos cálidos colgando arriba
-        for (let i = 1; i <= 5; i++) {
-          const lx = (w / 6) * i;
-          const ly = 22 + Math.sin(i * 1.4) * 8;
-          const g = studioCtx.createRadialGradient(lx, ly, 2, lx, ly, 36);
-          g.addColorStop(0, "rgba(255, 232, 150, 0.8)");
-          g.addColorStop(1, "rgba(255, 210, 90, 0)");
+        // Guirnalda de luces cálidas arriba
+        for (let i = 1; i <= 6; i++) {
+          const lx = (w / 7) * i;
+          const ly = 20 + Math.sin(i * 1.2) * 8;
+          const g = studioCtx.createRadialGradient(lx, ly, 2, lx, ly, 34);
+          g.addColorStop(0, "rgba(255, 232, 145, 0.85)");
+          g.addColorStop(1, "rgba(255, 200, 70, 0)");
           studioCtx.fillStyle = g;
           studioCtx.beginPath();
-          studioCtx.arc(lx, ly, 36, 0, Math.PI * 2);
+          studioCtx.arc(lx, ly, 34, 0, Math.PI * 2);
           studioCtx.fill();
         }
 
-        const scale = Math.min(w, h) / 340;
-        drawBouquet(studioCtx, w * 0.5, h * 0.57, scale, {
-          flowers: state.basket,
-          paper: state.paper,
-          ribbon: state.ribbon,
-          blessing: state.blessing,
-          seed: state.shuffleSeed
-        }, t);
+        if (!state.basket.length) return;
+        ensureBouquetCache();
+
+        const scale = Math.min((w * 0.92) / bouquetCacheCanvas.width, (h * 0.88) / bouquetCacheCanvas.height);
+        const dw = bouquetCacheCanvas.width * scale;
+        const dh = bouquetCacheCanvas.height * scale;
+        const sway = Math.sin(t * 1.4) * 0.018;
+
+        studioCtx.save();
+        studioCtx.translate(w * 0.5, h * 0.54);
+        studioCtx.rotate(sway);
+        studioCtx.drawImage(bouquetCacheCanvas, -dw / 2, -dh / 2, dw, dh);
+
+        if (state.stardust) {
+          drawStardustOverlay(studioCtx, dw * 0.45, dh * 0.45, t);
+        }
+        studioCtx.restore();
+      }
+
+      function drawStardustOverlay(ctx, rx, ry, t) {
+        for (let i = 0; i < 18; i++) {
+          const a = t * 0.75 + i * 1.25;
+          const sx = Math.cos(a) * rx * (0.45 + (i % 4) * 0.16);
+          const sy = Math.sin(a * 0.8 + i) * ry * 0.8 - ry * 0.1;
+          const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 3 + i));
+          ctx.fillStyle = i % 2 === 0 ? `rgba(255, 228, 132, ${alpha})` : `rgba(186, 230, 253, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
       /* =========================================================================
-       * 12. CODIFICACIÓN DE ENLACE COMPARTIBLE (#ramo=...) EN BASE64 UTF-8
+       * 12. COMPARTIR ENLACE (#ramo=...) Y DESCARGA PNG 1080×1350
        * ========================================================================= */
-      function encodeRamoHash() {
+      function encodeRamoURL() {
         const payload = {
           f: state.basket,
           p: state.paper,
           r: state.ribbon,
-          d: state.dedication.trim(),
-          b: state.blessing ? 1 : 0,
-          s: state.shuffleSeed
+          n: state.note.trim(),
+          m: state.stardust ? 1 : 0,
+          s: state.seed
         };
-        const json = JSON.stringify(payload);
-        const bytes = new TextEncoder().encode(json);
+        const bytes = new TextEncoder().encode(JSON.stringify(payload));
         let bin = "";
-        bytes.forEach((bt) => (bin += String.fromCharCode(bt)));
+        bytes.forEach((b) => (bin += String.fromCharCode(b)));
         const b64 = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
         return `${window.location.origin}${window.location.pathname}#ramo=${b64}`;
       }
 
-      function tryDecodeRamoHash() {
-        const hash = window.location.hash || "";
-        if (!hash.startsWith("#ramo=")) return false;
+      function tryDecodeHash() {
+        const h = window.location.hash || "";
+        if (!h.startsWith("#ramo=")) return false;
         try {
-          let b64 = hash.slice(6).replace(/-/g, "+").replace(/_/g, "/");
+          let b64 = h.slice(6).replace(/-/g, "+").replace(/_/g, "/");
           while (b64.length % 4) b64 += "=";
           const bin = atob(b64);
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           const data = JSON.parse(new TextDecoder().decode(bytes));
           if (Array.isArray(data.f) && data.f.length) {
-            state.basket = data.f.filter((id) => FLOWER_MAP[id]).slice(0, 24);
-            state.paper = data.p || "kraft";
-            state.ribbon = data.r || "dorada";
-            state.dedication = data.d || "";
-            state.blessing = Boolean(data.b);
-            state.shuffleSeed = Number(data.s) || 42;
-            state.fromSharedLink = true;
+            state.basket = data.f.filter((id) => CATALOG_MAP[id]).slice(0, 24);
+            state.paper = data.p || "none";
+            state.ribbon = data.r || "beige";
+            state.note = data.n || "";
+            state.stardust = Boolean(data.m);
+            state.seed = Number(data.s) || 73;
             return true;
           }
-        } catch (err) {
+        } catch (e) {
           return false;
         }
         return false;
       }
 
-      const shareModal = document.getElementById("shareModal");
-      const shareUrlInput = document.getElementById("shareUrlInput");
-
-      document.getElementById("btnShareLink").addEventListener("click", () => {
+      function downloadBouquetPNG() {
         if (!state.basket.length) {
-          showToast("Agrega al menos una flor antes de compartir 🌸");
+          showToast("Tu ramo está vacío 🌸");
           return;
         }
-        const url = encodeRamoHash();
-        shareUrlInput.value = url;
-        shareModal.classList.add("open");
-        sfxPop();
-      });
+        ensureBouquetCache();
 
-      document.getElementById("btnCopyShareUrl").addEventListener("click", () => {
-        shareUrlInput.select();
-        try {
-          document.execCommand("copy");
-          showToast("¡Enlace copiado al portapapeles! 🔗✨");
-        } catch (err) {
-          showToast("Copia el enlace desde la cajita");
-        }
-      });
-
-      document.getElementById("btnCloseShare").addEventListener("click", () => {
-        shareModal.classList.remove("open");
-      });
-
-      /* =========================================================================
-       * 13. ESCENA 5: EXPERIENCIA DE RECIBIR Y ABRIR EL RAMO
-       * ========================================================================= */
-      const giftCanvas = document.getElementById("giftCanvas");
-      const giftCtx = giftCanvas.getContext("2d");
-      const giftPrompt = document.getElementById("giftPrompt");
-      const giftBottomBar = document.getElementById("giftBottomBar");
-      const noteCardOverlay = document.getElementById("noteCardOverlay");
-      const noteCardText = document.getElementById("noteCardText");
-      const btnGiftBack = document.getElementById("btnGiftBack");
-
-      const giftStars = Array.from({ length: 140 }, (_, i) => ({
-        x: ((i * 313) % 1000) / 1000,
-        y: ((i * 571) % 1000) / 1000,
-        r: 0.8 + (i % 3) * 0.65,
-        ph: i * 0.7
-      }));
-
-      function enterGiftScene() {
-        state.giftOpened = false;
-        state.giftOpenAnim = 0;
-        state.noteOpen = false;
-        giftPrompt.classList.remove("hidden");
-        giftBottomBar.classList.remove("show");
-        noteCardOverlay.classList.remove("open");
-        noteCardText.textContent = state.dedication.trim() || "Para ti, que te mereces todas las flores del mundo... 🌸✨";
-        btnGiftBack.textContent = state.fromSharedLink
-          ? "Crear mi propio ramo en Lienzo Botánico"
-          : "Volver al editor";
-        switchScene("gift");
-      }
-
-      giftPrompt.addEventListener("click", () => {
-        if (state.giftOpened) return;
-        state.giftOpened = true;
-        giftPrompt.classList.add("hidden");
-        giftBottomBar.classList.add("show");
-        sfxOpenGift();
-      });
-
-      giftCanvas.addEventListener("pointermove", (e) => {
-        if (!state.giftOpened || state.scene !== "gift") return;
-        const rect = giftCanvas.getBoundingClientRect();
-        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-        state.giftTiltX = nx * 16;
-        state.giftTiltY = ny * 12;
-      });
-
-      giftCanvas.addEventListener("click", (e) => {
-        if (!state.giftOpened || state.scene !== "gift") return;
-        const rect = giftCanvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (giftCanvas.width / rect.width);
-        const y = (e.clientY - rect.top) * (giftCanvas.height / rect.height);
-
-        // Chispitas mágicas al tocar
-        for (let i = 0; i < 8; i++) {
-          const a = Math.random() * Math.PI * 2;
-          state.giftSparkles.push({
-            x, y,
-            vx: Math.cos(a) * (1.5 + Math.random() * 2.5),
-            vy: Math.sin(a) * (1.5 + Math.random() * 2.5),
-            life: 1,
-            col: i % 2 === 0 ? "#ffe484" : "#f9a8d4"
-          });
-        }
-
-        // Revisar si tocó el rollito de la nota
-        if (giftNoteHitBox && x >= giftNoteHitBox.x && x <= giftNoteHitBox.x + giftNoteHitBox.w && y >= giftNoteHitBox.y && y <= giftNoteHitBox.y + giftNoteHitBox.h) {
-          state.noteOpen = !state.noteOpen;
-          noteCardOverlay.classList.toggle("open", state.noteOpen);
-          sfxPop();
-        }
-      });
-
-      noteCardOverlay.addEventListener("click", () => {
-        state.noteOpen = false;
-        noteCardOverlay.classList.remove("open");
-        sfxPop();
-      });
-
-      btnGiftBack.addEventListener("click", () => {
-        if (state.fromSharedLink) {
-          state.fromSharedLink = false;
-          window.location.hash = "";
-          switchScene("facade");
-        } else {
-          buildStudioUI();
-          switchScene("studio");
-        }
-      });
-
-      // Descargar PNG de alta resolución
-      document.getElementById("btnDownloadPng").addEventListener("click", () => {
         const exp = document.createElement("canvas");
         exp.width = 1080;
         exp.height = 1350;
@@ -2568,41 +2629,179 @@
         g.fillRect(0, 0, exp.width, exp.height);
 
         // Estrellas
-        giftStars.forEach((st) => {
-          g.fillStyle = "rgba(255, 245, 210, 0.85)";
+        for (let i = 0; i < 150; i++) {
+          const sx = ((i * 313) % 1000) / 1000 * exp.width;
+          const sy = ((i * 571) % 1000) / 1000 * exp.height;
+          g.fillStyle = "rgba(255, 244, 214, 0.85)";
           g.beginPath();
-          g.arc(st.x * exp.width, st.y * exp.height, st.r * 2, 0, Math.PI * 2);
+          g.arc(sx, sy, 1.5 + (i % 3), 0, Math.PI * 2);
           g.fill();
-        });
+        }
 
-        // Ramo grande
-        drawBouquet(g, 540, 790, 2.75, {
-          flowers: state.basket,
-          paper: state.paper,
-          ribbon: state.ribbon,
-          blessing: state.blessing,
-          seed: state.shuffleSeed
-        }, 1.5);
+        // Renderizar el BeadGrid directamente a alta resolución (6.5px por cuenta)
+        const hasNote = Boolean(state.note.trim());
+        const bTop = hasNote ? 350 : 140;
+        const bH = hasNote ? 920 : 1060;
+        bouquetGrid.renderTo(g, 90, bTop, 900, bH);
 
-        // Si la nota está abierta, incluirla en el PNG
-        if (state.noteOpen) {
-          g.fillStyle = "#fbf4e4";
+        if (state.stardust) {
+          g.save();
+          g.translate(540, bTop + bH * 0.45);
+          drawStardustOverlay(g, 340, 340, 1.2);
+          g.restore();
+        }
+
+        // Tarjetita de dedicatoria si existe
+        if (hasNote) {
+          g.fillStyle = "#fbf3e2";
           g.beginPath();
-          g.roundRect(160, 110, 760, 240, 18);
+          g.roundRect(140, 90, 800, 220, 14);
           g.fill();
-          g.fillStyle = "#3a2e25";
+          g.strokeStyle = "#d5c1a0";
+          g.lineWidth = 4;
+          g.stroke();
+
+          g.fillStyle = "#382c23";
           g.font = "600 44px 'Dancing Script', cursive";
           g.textAlign = "center";
-          const txt = noteCardText.textContent;
-          g.fillText(txt.slice(0, 38), 540, 215);
-          if (txt.length > 38) g.fillText(txt.slice(38, 76), 540, 275);
+          const txt = state.note.trim();
+          const mid = Math.ceil(txt.length / 2);
+          if (txt.length <= 36) {
+            g.fillText(txt, 540, 215);
+          } else {
+            const splitAt = txt.lastIndexOf(" ", mid) || mid;
+            g.fillText(txt.slice(0, splitAt), 540, 185);
+            g.fillText(txt.slice(splitAt + 1), 540, 245);
+          }
         }
 
         const link = document.createElement("a");
         link.download = "ramo_lienzo_botanico.png";
         link.href = exp.toDataURL("image/png");
         link.click();
-        showToast("¡Imagen PNG descargada! 📸✨");
+        showToast("¡Ramo descargado en PNG! 📸✨");
+      }
+
+      const shareModal = document.getElementById("share-modal");
+      const shareUrlInput = document.getElementById("share-url-input");
+
+      document.getElementById("btn-studio-share").addEventListener("click", () => {
+        if (!state.basket.length) {
+          showToast("Agrega flores antes de compartir 🌸");
+          return;
+        }
+        shareUrlInput.value = encodeRamoURL();
+        shareModal.classList.add("open");
+        sfxPick();
+      });
+
+      document.getElementById("btn-copy-link").addEventListener("click", () => {
+        shareUrlInput.select();
+        try {
+          document.execCommand("copy");
+          showToast("¡Enlace copiado! 🔗✨");
+        } catch (e) {
+          showToast("Copia el enlace desde el recuadro");
+        }
+      });
+
+      document.getElementById("btn-open-as-gift").addEventListener("click", () => {
+        shareModal.classList.remove("open");
+        openGiftScene();
+      });
+
+      document.getElementById("btn-close-share").addEventListener("click", () => {
+        shareModal.classList.remove("open");
+      });
+
+      document.getElementById("btn-studio-download").addEventListener("click", downloadBouquetPNG);
+
+      /* =========================================================================
+       * 13. ESCENA 5: EXPERIENCIA DE REGALO ESTRELLADO
+       * ========================================================================= */
+      const giftCanvas = document.getElementById("gift-canvas");
+      const giftCtx = giftCanvas.getContext("2d");
+      const giftPrompt = document.getElementById("gift-prompt");
+      const giftNoteCard = document.getElementById("gift-note-card");
+      const giftNoteText = document.getElementById("gift-note-text");
+      const giftBottomWrap = document.getElementById("gift-bottom-wrap");
+
+      const giftStars = Array.from({ length: 140 }, (_, i) => ({
+        x: ((i * 313) % 1000) / 1000,
+        y: ((i * 571) % 1000) / 1000,
+        r: 0.9 + (i % 3) * 0.65,
+        ph: i * 0.7
+      }));
+
+      function openGiftScene() {
+        ensureBouquetCache();
+        state.giftOpened = false;
+        state.giftAnim = 0;
+        state.giftNoteOpen = false;
+        giftPrompt.classList.remove("hidden");
+        giftBottomWrap.classList.remove("show");
+        giftNoteCard.classList.remove("open");
+        giftNoteText.textContent = state.note.trim();
+        switchScene("gift");
+      }
+
+      giftPrompt.addEventListener("click", () => {
+        if (state.giftOpened) return;
+        state.giftOpened = true;
+        giftPrompt.classList.add("hidden");
+        giftBottomWrap.classList.add("show");
+        sfxBloom();
+        if (state.note.trim()) {
+          setTimeout(() => {
+            if (state.scene === "gift" && state.giftOpened) {
+              state.giftNoteOpen = true;
+              giftNoteCard.classList.add("open");
+            }
+          }, 950);
+        }
+      });
+
+      giftCanvas.addEventListener("pointermove", (e) => {
+        if (!state.giftOpened || state.scene !== "gift") return;
+        const rect = giftCanvas.getBoundingClientRect();
+        state.giftTiltX = (((e.clientX - rect.left) / rect.width) * 2 - 1) * 14;
+        state.giftTiltY = (((e.clientY - rect.top) / rect.height) * 2 - 1) * 10;
+      });
+
+      giftCanvas.addEventListener("click", (e) => {
+        if (!state.giftOpened || state.scene !== "gift") return;
+        const rect = giftCanvas.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (giftCanvas.width / rect.width);
+        const y = (e.clientY - rect.top) * (giftCanvas.height / rect.height);
+
+        for (let i = 0; i < 8; i++) {
+          const a = Math.random() * Math.PI * 2;
+          state.giftSparkles.push({
+            x, y,
+            vx: Math.cos(a) * (1.6 + Math.random() * 2.6),
+            vy: Math.sin(a) * (1.6 + Math.random() * 2.6),
+            life: 1,
+            col: i % 2 === 0 ? "#ffe07d" : "#f9a8d4"
+          });
+        }
+
+        if (state.note.trim() && giftNoteHit && x >= giftNoteHit.x && x <= giftNoteHit.x + giftNoteHit.w && y >= giftNoteHit.y && y <= giftNoteHit.y + giftNoteHit.h) {
+          state.giftNoteOpen = !state.giftNoteOpen;
+          giftNoteCard.classList.toggle("open", state.giftNoteOpen);
+          sfxPick();
+        }
+      });
+
+      giftNoteCard.addEventListener("click", () => {
+        state.giftNoteOpen = false;
+        giftNoteCard.classList.remove("open");
+        sfxPick();
+      });
+
+      document.getElementById("btn-gift-download").addEventListener("click", downloadBouquetPNG);
+      document.getElementById("btn-gift-shop").addEventListener("click", () => {
+        window.location.hash = "";
+        switchScene("facade");
       });
 
       function renderGift(t) {
@@ -2611,7 +2810,6 @@
         giftCtx.fillStyle = "#03050a";
         giftCtx.fillRect(0, 0, w, h);
 
-        // Cielo estrellado
         giftStars.forEach((st) => {
           const tw = 0.25 + 0.75 * Math.abs(Math.sin(t * 1.8 + st.ph));
           giftCtx.fillStyle = `rgba(255, 244, 214, ${tw})`;
@@ -2621,47 +2819,46 @@
         });
 
         if (state.giftOpened) {
-          state.giftOpenAnim = Math.min(1, state.giftOpenAnim + 0.032);
-          const ease = 1 - Math.pow(1 - state.giftOpenAnim, 3);
-          const baseScale = Math.min(w, h) / 360;
+          ensureBouquetCache();
+          state.giftAnim = Math.min(1, state.giftAnim + 0.028);
+          const ease = 1 - Math.pow(1 - state.giftAnim, 3);
+          const scale = Math.min((w * 0.88) / bouquetCacheCanvas.width, (h * 0.72) / bouquetCacheCanvas.height) * ease;
+          const dw = bouquetCacheCanvas.width * scale;
+          const dh = bouquetCacheCanvas.height * scale;
           const bx = w * 0.5 + state.giftTiltX;
-          const by = h * 0.54 + state.giftTiltY + (1 - ease) * 60;
+          const by = h * 0.56 + state.giftTiltY + (1 - ease) * 90;
 
-          drawBouquet(giftCtx, bx, by, baseScale * ease, {
-            flowers: state.basket,
-            paper: state.paper,
-            ribbon: state.ribbon,
-            blessing: state.blessing,
-            seed: state.shuffleSeed
-          }, t);
+          giftCtx.save();
+          giftCtx.translate(bx, by);
+          giftCtx.drawImage(bouquetCacheCanvas, -dw / 2, -dh / 2, dw, dh);
+          if (state.stardust) drawStardustOverlay(giftCtx, dw * 0.48, dh * 0.48, t);
+          giftCtx.restore();
 
-          // Rollito de papel en la esquina superior derecha del ramo
-          if (ease > 0.75) {
-            const nx = bx + 92 * baseScale;
-            const ny = by - 115 * baseScale;
-            const pulse = 1 + Math.sin(t * 4) * 0.08;
+          // Pergamino enrollado arriba-derecha si hay dedicatoria
+          if (state.note.trim() && ease > 0.75 && !state.giftNoteOpen) {
+            const nx = bx + dw * 0.34;
+            const ny = by - dh * 0.36;
             giftCtx.save();
             giftCtx.translate(nx, ny);
-            giftCtx.rotate(0.45);
-            giftCtx.scale(pulse, pulse);
-            giftCtx.fillStyle = "#fff9eb";
-            giftCtx.shadowColor = "#ffe484";
+            giftCtx.rotate(0.4);
+            giftCtx.fillStyle = "#fbf3e2";
+            giftCtx.shadowColor = "#ffe07d";
             giftCtx.shadowBlur = 14;
-            giftCtx.fillRect(-9, -22, 18, 44);
+            giftCtx.fillRect(-10, -22, 20, 44);
             giftCtx.fillStyle = "#f43f8e";
-            giftCtx.fillRect(-9, -3, 18, 6);
+            giftCtx.fillRect(-10, -3, 20, 6);
             giftCtx.restore();
 
-            giftCtx.fillStyle = "#ffe484";
+            giftCtx.fillStyle = "#ffe07d";
             giftCtx.font = "700 12px Quicksand, sans-serif";
             giftCtx.textAlign = "center";
-            giftCtx.fillText("Toca la nota", nx + 8, ny - 32);
-
-            giftNoteHitBox = { x: nx - 38, y: ny - 46, w: 76, h: 86 };
+            giftCtx.fillText("Toca la nota", nx + 6, ny - 32);
+            giftNoteHit = { x: nx - 38, y: ny - 46, w: 76, h: 86 };
+          } else {
+            giftNoteHit = null;
           }
         }
 
-        // Chispas interactivas
         for (let i = state.giftSparkles.length - 1; i >= 0; i--) {
           const sp = state.giftSparkles[i];
           sp.x += sp.vx;
@@ -2672,13 +2869,16 @@
             continue;
           }
           giftCtx.globalAlpha = sp.life;
-          drawBead(giftCtx, sp.x, sp.y, 4.8, sp.col, true);
+          giftCtx.fillStyle = sp.col;
+          giftCtx.beginPath();
+          giftCtx.arc(sp.x, sp.y, 3.2, 0, Math.PI * 2);
+          giftCtx.fill();
         }
         giftCtx.globalAlpha = 1;
       }
 
       /* =========================================================================
-       * 14. NAVEGACIÓN ENTRE ESCENAS, UTILIDADES Y BUCLE 60 FPS
+       * 14. NAVEGACIÓN PRINCIPAL, BOTONES Y BUCLE 60 FPS
        * ========================================================================= */
       const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -2686,96 +2886,88 @@
         const el = document.getElementById("toast");
         el.textContent = msg;
         el.classList.add("show");
-        clearTimeout(el._timer);
-        el._timer = setTimeout(() => el.classList.remove("show"), 2000);
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove("show"), 2000);
       }
 
-      function updateBasketUI() {
-        document.getElementById("basketCount").textContent = `${state.basket.length} ${state.basket.length === 1 ? "flor" : "flores"}`;
-        document.getElementById("blessingBadge").classList.toggle("on", state.blessing);
+      function updateBasketHUD() {
+        document.getElementById("basket-count-label").textContent = `${state.basket.length} ${state.basket.length === 1 ? "flor" : "flores"}`;
+        document.getElementById("luma-blessing-pill").classList.toggle("on", state.stardustUnlocked);
       }
 
       function switchScene(name) {
         state.scene = name;
         document.querySelectorAll(".scene").forEach((s) => s.classList.remove("active"));
-        const map = { facade: "sceneFacade", shop: "sceneShop", studio: "sceneStudio", gift: "sceneGift" };
-        document.getElementById(map[name]).classList.add("active");
+        const target = document.getElementById(`scene-${name}`);
+        if (target) target.classList.add("active");
         resizeAll();
       }
 
-      document.getElementById("btnEnterShop").addEventListener("click", () => {
-        sfxPop();
-        switchScene("shop");
+      // Botón ENTRAR de la fachada -> SOLO abre el pasillo interior
+      document.getElementById("btn-enter").addEventListener("click", () => {
+        sfxPick();
+        switchScene("hallway");
       });
 
-      document.getElementById("btnClearBasket").addEventListener("click", () => {
+      document.getElementById("btn-empty-basket").addEventListener("click", () => {
         state.basket = [];
-        sfxPop();
-        updateBasketUI();
+        sfxPick();
+        updateBasketHUD();
         showToast("Canasta vaciada");
       });
 
-      document.getElementById("btnGoStudio").addEventListener("click", () => {
-        sfxPop();
+      document.getElementById("btn-go-studio").addEventListener("click", () => {
+        sfxPick();
         buildStudioUI();
         switchScene("studio");
       });
 
-      document.getElementById("btnBackToShop").addEventListener("click", () => {
-        sfxPop();
-        switchScene("shop");
-      });
-
-      document.getElementById("btnPreviewGift").addEventListener("click", () => {
-        if (!state.basket.length) {
-          showToast("Agrega al menos una flor para ver tu ramo 🌸");
-          return;
-        }
-        state.fromSharedLink = false;
-        enterGiftScene();
+      document.getElementById("btn-studio-back").addEventListener("click", () => {
+        sfxPick();
+        switchScene("hallway");
       });
 
       function resizeAll() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        [facadeCanvas, shopCanvas, giftCanvas].forEach((c) => {
+        [facadeCanvas, hallwayCanvas, lumaSceneCanvas, giftCanvas].forEach((c) => {
           c.width = Math.max(1, Math.floor(window.innerWidth * dpr));
           c.height = Math.max(1, Math.floor(window.innerHeight * dpr));
         });
-        const sBox = studioCanvas.parentElement.getBoundingClientRect();
-        if (sBox.width > 0 && sBox.height > 0) {
-          studioCanvas.width = Math.floor(sBox.width * dpr);
-          studioCanvas.height = Math.floor(sBox.height * dpr);
+        const box = studioCanvas.parentElement.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) {
+          studioCanvas.width = Math.floor(box.width * dpr);
+          studioCanvas.height = Math.floor(box.height * dpr);
         }
       }
 
       window.addEventListener("resize", resizeAll);
 
-      let lastTime = performance.now();
+      let lastTs = performance.now();
       function loop(now) {
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
         const t = now * 0.001;
 
-        if (state.lumaHappyTimer > 0) state.lumaHappyTimer = Math.max(0, state.lumaHappyTimer - dt);
-
-        tickAmbientAudio();
+        tickMusic();
 
         if (state.scene === "facade") renderFacade(t);
-        else if (state.scene === "shop") renderShop(t);
+        else if (state.scene === "hallway") renderHallway(t);
+        else if (state.scene === "luma") renderLumaScene(t, dt);
         else if (state.scene === "studio") renderStudio(t);
         else if (state.scene === "gift") renderGift(t);
 
-        renderLumaModal(t);
         requestAnimationFrame(loop);
       }
 
       window.onload = () => {
-        buildFlowerSprites();
-        updateBasketUI();
+        buildMiniSprites();
+        buildAllLumaSprites();
+        drawSnackPackIcon();
+        updateBasketHUD();
         resizeAll();
 
-        if (tryDecodeRamoHash()) {
-          enterGiftScene();
+        if (tryDecodeHash()) {
+          openGiftScene();
         } else {
           switchScene("facade");
         }
